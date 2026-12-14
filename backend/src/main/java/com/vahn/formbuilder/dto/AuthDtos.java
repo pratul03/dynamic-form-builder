@@ -14,4 +14,9 @@ public class AuthDtos {
             String username,
             String role
     ) {}
+
+    public record UserInfoResponse(
+            String username,
+            String role
+    ) {}
 }

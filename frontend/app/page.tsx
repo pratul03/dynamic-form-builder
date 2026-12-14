@@ -139,7 +139,7 @@ function DynamicQuestionField({
 
 export default function ActiveFormPage() {
   const router = useRouter();
-  const { token } = useAuth();
+  const { isAuthenticated } = useAuth();
   const { language } = useLanguage();
 
   const [form, setForm] = useState<FormDto | null>(null);
@@ -218,7 +218,7 @@ export default function ActiveFormPage() {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setMessage("");
-    if (!token) {
+    if (!isAuthenticated) {
       router.push("/login");
       return;
     }

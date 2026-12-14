@@ -105,7 +105,7 @@ const serialize = (form: FormDto | Partial<FormDto>) => ({
 
 export default function FormManagerPage() {
   const router = useRouter();
-  const { token, role } = useAuth();
+  const { isAuthenticated, role, hydrated } = useAuth();
 
   const [forms, setForms] = useState<PageDto<FormSummaryDto> | null>(null);
   const [current, setCurrent] = useState<Partial<FormDto> | null>(() => blankForm());
@@ -121,7 +121,7 @@ export default function FormManagerPage() {
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    if (!token || role !== "ADMIN") return;
+    if (!isAuthenticated || role !== "ADMIN") return;
     setError("");
     try {
       const page = await apiClient.forms(0, 30);
@@ -129,7 +129,7 @@ export default function FormManagerPage() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to load forms.");
     }
-  }, [token, role]);
+  }, [isAuthenticated, role]);
 
   const loadActiveIntoEditor = async () => {
     setError("");
@@ -149,13 +149,14 @@ export default function FormManagerPage() {
   };
 
   useEffect(() => {
-    if (!token) {
+    if (!hydrated) return;
+    if (!isAuthenticated) {
       router.replace("/login");
       return;
     }
     if (role && role !== "ADMIN") return;
     void load();
-  }, [token, role, router, load]);
+  }, [hydrated, isAuthenticated, role, router, load]);
 
   const loadFormIntoEditor = async (id: string) => {
     setError("");
@@ -425,7 +426,18 @@ export default function FormManagerPage() {
     }
   };
 
-  if (!token || role === "USER") {
+  if (!hydrated) {
+    return (
+      <div className="loading-state">
+        <div className="empty-icon">
+          <RefreshCw size={20} />
+        </div>
+        <p className="page-description">Checking session…</p>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated || role === "USER") {
     return (
       <div className="surface empty-state access-denied">
         <div className="empty-icon">
