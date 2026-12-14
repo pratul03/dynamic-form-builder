@@ -20,6 +20,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/form/ConfirmDialog";
 import { FormSelect } from "@/components/form/FormSelect";
+import { useToast } from "@/components/ui/ToastProvider";
 import { useAuth } from "@/components/app-providers";
 import { apiClient, ApiRequestError } from "@/lib/api";
 import type {
@@ -108,6 +109,7 @@ const serialize = (form: FormDto | Partial<FormDto>) => ({
 export default function FormManagerPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const toast = useToast();
   const { isAuthenticated, role, hydrated } = useAuth();
 
   const [current, setCurrent] = useState<Partial<FormDto> | null>(() => blankForm());
@@ -138,6 +140,7 @@ export default function FormManagerPage() {
       setSelectedId(result.id);
       setCurrent(result);
       setNotice(`Published as version ${result.version} (Active).`);
+      toast.success("Form published!", `"${result.title}" is now live as v${result.version}.`);
       void queryClient.invalidateQueries({ queryKey: ["adminForms"] });
       void queryClient.invalidateQueries({ queryKey: ["activeForm"] });
     },
@@ -145,8 +148,10 @@ export default function FormManagerPage() {
       if (e instanceof ApiRequestError) {
         setError(e.message);
         setFieldErrors(e.fieldErrors);
+        toast.error("Failed to publish form", e.message);
       } else {
         setError("Unable to save form.");
+        toast.error("Failed to publish form", "Unable to save form.");
       }
     },
   });
@@ -159,11 +164,14 @@ export default function FormManagerPage() {
         setCurrent(null);
       }
       setNotice("Form version deleted.");
+      toast.success("Form deleted", "Soft-deleted form version; existing submissions stay valid.");
       void queryClient.invalidateQueries({ queryKey: ["adminForms"] });
       void queryClient.invalidateQueries({ queryKey: ["activeForm"] });
     },
     onError: (e) => {
-      setError(e instanceof Error ? e.message : "Unable to delete form.");
+      const msg = e instanceof Error ? e.message : "Unable to delete form.";
+      setError(msg);
+      toast.error("Delete failed", msg);
     },
   });
 
@@ -171,11 +179,14 @@ export default function FormManagerPage() {
     mutationFn: (id: string) => apiClient.publishForm(id),
     onSuccess: (result) => {
       setNotice(`Published "${result.title}" (v${result.version}) as the active form.`);
+      toast.success("Form activated!", `"${result.title}" (v${result.version}) is now the active form.`);
       void queryClient.invalidateQueries({ queryKey: ["adminForms"] });
       void queryClient.invalidateQueries({ queryKey: ["activeForm"] });
     },
     onError: (e) => {
-      setError(e instanceof Error ? e.message : "Unable to publish form.");
+      const msg = e instanceof Error ? e.message : "Unable to publish form.";
+      setError(msg);
+      toast.error("Publish failed", msg);
     },
   });
 
@@ -186,8 +197,10 @@ export default function FormManagerPage() {
     try {
       await navigator.clipboard.writeText(url);
       setNotice(`Copied public share link: ${url}`);
+      toast.success("Share link copied!", url);
     } catch {
       setNotice(`Public share link: ${url}`);
+      toast.success("Share link ready", url);
     }
   };
 
@@ -201,11 +214,15 @@ export default function FormManagerPage() {
       setSelectedId(active.id);
       setCurrent(active);
       setNotice(`Loaded active form (v${active.version}) into editor.`);
+      toast.success("Loaded active form", `${active.title} (v${active.version})`);
     } catch (e) {
       if (e instanceof ApiRequestError && e.status === 404) {
         setNotice("No active form is currently published.");
+        toast.error("No active form", "Create a new form or publish a saved version.");
       } else {
-        setError(e instanceof Error ? e.message : "Unable to load active form.");
+        const msg = e instanceof Error ? e.message : "Unable to load active form.";
+        setError(msg);
+        toast.error("Load failed", msg);
       }
     }
   };
@@ -225,8 +242,11 @@ export default function FormManagerPage() {
       setSelectedId(id);
       setCurrent(form);
       setShowVersions(false);
+      toast.success("Loaded form version", `${form.title} (v${form.version})`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Unable to load form.");
+      const msg = e instanceof Error ? e.message : "Unable to load form.";
+      setError(msg);
+      toast.error("Load failed", msg);
     }
   };
 
@@ -237,6 +257,7 @@ export default function FormManagerPage() {
     setError("");
     setFieldErrors({});
     setShowVersions(false);
+    toast.success("New blank form ready", "Design sections & questions, then click Save & Publish.");
   };
 
   const patchForm = (key: keyof FormDto, value: unknown) =>
@@ -417,13 +438,17 @@ export default function FormManagerPage() {
 
       setCurrent(draft);
       setEditorLang("BN");
-      setNotice(
-        filled > 0
-          ? `Auto-translated ${filled} field(s) to Bengali. Review and tweak as needed.`
-          : "Could not reach translation service; please enter Bengali labels manually."
-      );
+      if (filled > 0) {
+        setNotice(`Auto-translated ${filled} field(s) to Bengali. Review and tweak as needed.`);
+        toast.success("Translated to Bengali!", `${filled} field(s) auto-translated.`);
+      } else {
+        setNotice("Could not reach translation service; please enter Bengali labels manually.");
+        toast.error("Translation unavailable", "Please enter Bengali labels manually.");
+      }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Auto-translation failed.");
+      const msg = e instanceof Error ? e.message : "Auto-translation failed.";
+      setError(msg);
+      toast.error("Translation failed", msg);
     } finally {
       setTranslating(false);
     }
