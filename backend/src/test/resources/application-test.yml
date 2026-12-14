@@ -9,3 +9,8 @@ spring:
 app:
   seed:
     enabled: true
+  rate-limit:
+    enabled: true
+    auth-per-minute: 50
+    write-per-minute: 100
+    read-per-minute: 200

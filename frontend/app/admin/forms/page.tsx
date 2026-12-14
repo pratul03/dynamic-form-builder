@@ -16,6 +16,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/form/ConfirmDialog";
 import { useAuth } from "@/components/app-providers";
 import { apiClient, ApiRequestError } from "@/lib/api";
 import type {
@@ -116,6 +117,7 @@ export default function FormManagerPage() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [translating, setTranslating] = useState(false);
+  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!token || role !== "ADMIN") return;
@@ -404,8 +406,10 @@ export default function FormManagerPage() {
     }
   };
 
-  const deleteVersion = async (id: string) => {
-    if (!window.confirm("Soft-delete this form version? Existing submissions remain valid.")) return;
+  const confirmDeleteVersion = async () => {
+    if (!deleteTargetId) return;
+    const id = deleteTargetId;
+    setDeleteTargetId(null);
     setError("");
     try {
       await apiClient.deleteForm(id);
@@ -523,7 +527,7 @@ export default function FormManagerPage() {
                             size="icon"
                             variant="ghost"
                             aria-label={`Delete ${form.title}`}
-                            onClick={() => void deleteVersion(form.id)}
+                            onClick={() => setDeleteTargetId(form.id)}
                           >
                             <Trash2 size={14} />
                           </Button>
@@ -1196,6 +1200,16 @@ export default function FormManagerPage() {
           </div>
         </form>
       )}
+
+      <ConfirmDialog
+        open={deleteTargetId !== null}
+        title="Soft-delete form version?"
+        description="Existing submissions attached to this version will remain intact and viewable."
+        confirmLabel="Delete version"
+        destructive
+        onConfirm={() => void confirmDeleteVersion()}
+        onCancel={() => setDeleteTargetId(null)}
+      />
     </div>
   );
 }

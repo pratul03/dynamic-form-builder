@@ -11,6 +11,7 @@ import com.vahn.formbuilder.exception.ValidationException;
 import com.vahn.formbuilder.repository.FormRepository;
 import com.vahn.formbuilder.repository.SubmissionRepository;
 import com.vahn.formbuilder.repository.UserRepository;
+import com.vahn.formbuilder.security.InputSanitizer;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
@@ -29,6 +30,7 @@ public class SubmissionService {
     private final UserRepository userRepository;
     private final FormService formService;
     private final FormulaEvaluatorService formulaEvaluatorService;
+    private final InputSanitizer inputSanitizer;
     private final ObjectMapper objectMapper;
 
     public SubmissionService(
@@ -37,12 +39,14 @@ public class SubmissionService {
             UserRepository userRepository,
             FormService formService,
             FormulaEvaluatorService formulaEvaluatorService,
+            InputSanitizer inputSanitizer,
             ObjectMapper objectMapper) {
         this.formRepository = formRepository;
         this.submissionRepository = submissionRepository;
         this.userRepository = userRepository;
         this.formService = formService;
         this.formulaEvaluatorService = formulaEvaluatorService;
+        this.inputSanitizer = inputSanitizer;
         this.objectMapper = objectMapper;
     }
 
@@ -116,7 +120,10 @@ public class SubmissionService {
 
             validateQuestionValue(q, rawVal, fieldErrors, numericValues);
             if (!fieldErrors.containsKey(key)) {
-                finalValues.put(key, rawVal);
+                JsonNode sanitized = (q.getFieldType() == FieldType.TEXT || q.getFieldType() == FieldType.TEXTAREA) && rawVal.isTextual()
+                        ? TextNode.valueOf(inputSanitizer.sanitize(rawVal.asText()))
+                        : rawVal;
+                finalValues.put(key, sanitized);
             }
         }
 

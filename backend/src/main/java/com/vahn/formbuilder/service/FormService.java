@@ -8,6 +8,7 @@ import com.vahn.formbuilder.repository.FormRepository;
 import com.vahn.formbuilder.repository.QuestionRepository;
 import com.vahn.formbuilder.repository.SectionRepository;
 import com.vahn.formbuilder.repository.UserRepository;
+import com.vahn.formbuilder.security.InputSanitizer;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -27,18 +28,21 @@ public class FormService {
     private final QuestionRepository questionRepository;
     private final UserRepository userRepository;
     private final FormulaEvaluatorService formulaEvaluatorService;
+    private final InputSanitizer inputSanitizer;
 
     public FormService(
             FormRepository formRepository,
             SectionRepository sectionRepository,
             QuestionRepository questionRepository,
             UserRepository userRepository,
-            FormulaEvaluatorService formulaEvaluatorService) {
+            FormulaEvaluatorService formulaEvaluatorService,
+            InputSanitizer inputSanitizer) {
         this.formRepository = formRepository;
         this.sectionRepository = sectionRepository;
         this.questionRepository = questionRepository;
         this.userRepository = userRepository;
         this.formulaEvaluatorService = formulaEvaluatorService;
+        this.inputSanitizer = inputSanitizer;
     }
 
     @Transactional
@@ -119,10 +123,10 @@ public class FormService {
         User creator = username != null ? userRepository.findByUsername(username).orElse(null) : null;
 
         Form form = new Form();
-        form.setTitle(request.title().trim());
-        form.setTitleHi(trimOrNull(request.titleHi()));
-        form.setDescription(trimOrNull(request.description()));
-        form.setDescriptionHi(trimOrNull(request.descriptionHi()));
+        form.setTitle(sanitizeRequired(request.title()));
+        form.setTitleHi(sanitizeOrNull(request.titleHi()));
+        form.setDescription(sanitizeOrNull(request.description()));
+        form.setDescriptionHi(sanitizeOrNull(request.descriptionHi()));
         form.setVersion(nextVersion);
         form.setActive(true);
         form.setCreatedBy(creator);
@@ -131,10 +135,10 @@ public class FormService {
         for (SectionRequest secReq : request.sections()) {
             Section section = new Section();
             section.setForm(form);
-            section.setTitle(secReq.title().trim());
-            section.setTitleHi(trimOrNull(secReq.titleHi()));
-            section.setDescription(trimOrNull(secReq.description()));
-            section.setDescriptionHi(trimOrNull(secReq.descriptionHi()));
+            section.setTitle(sanitizeRequired(secReq.title()));
+            section.setTitleHi(sanitizeOrNull(secReq.titleHi()));
+            section.setDescription(sanitizeOrNull(secReq.description()));
+            section.setDescriptionHi(sanitizeOrNull(secReq.descriptionHi()));
             section.setDisplayOrder(secReq.displayOrder() != null ? secReq.displayOrder() : secOrder);
             section.setActive(secReq.isActive() == null || secReq.isActive());
             secOrder++;
@@ -145,13 +149,13 @@ public class FormService {
                 question.setSection(section);
                 question.setForm(form);
                 question.setAccessKey(qReq.accessKey().trim());
-                question.setLabel(qReq.label().trim());
-                question.setLabelHi(trimOrNull(qReq.labelHi()));
-                question.setPlaceholder(trimOrNull(qReq.placeholder()));
-                question.setPlaceholderHi(trimOrNull(qReq.placeholderHi()));
-                question.setDefaultValue(qReq.defaultValue());
+                question.setLabel(sanitizeRequired(qReq.label()));
+                question.setLabelHi(sanitizeOrNull(qReq.labelHi()));
+                question.setPlaceholder(sanitizeOrNull(qReq.placeholder()));
+                question.setPlaceholderHi(sanitizeOrNull(qReq.placeholderHi()));
+                question.setDefaultValue(sanitizeOrNull(qReq.defaultValue()));
                 question.setFieldType(FieldType.valueOf(qReq.fieldType().trim().toUpperCase()));
-                question.setUnit(trimOrNull(qReq.unit()));
+                question.setUnit(sanitizeOrNull(qReq.unit()));
                 question.setRequired(Boolean.TRUE.equals(qReq.isRequired()));
                 question.setEditable(qReq.isEditable() == null || qReq.isEditable());
                 question.setActive(qReq.isActive() == null || qReq.isActive());
@@ -159,7 +163,7 @@ public class FormService {
                         ? CalculationMode.valueOf(qReq.calculationMode().trim().toUpperCase())
                         : CalculationMode.MANUAL;
                 question.setCalculationMode(mode);
-                question.setCalculationExpression(mode == CalculationMode.AUTO ? trimOrNull(qReq.calculationExpression()) : null);
+                question.setCalculationExpression(mode == CalculationMode.AUTO ? sanitizeOrNull(qReq.calculationExpression()) : null);
                 question.setDisplayOrder(qReq.displayOrder() != null ? qReq.displayOrder() : qOrder);
                 qOrder++;
 
@@ -168,9 +172,9 @@ public class FormService {
                     for (OptionRequest optReq : qReq.options()) {
                         QuestionOption option = new QuestionOption();
                         option.setQuestion(question);
-                        option.setOptionValue(optReq.value().trim());
-                        option.setLabelEn(optReq.labelEn().trim());
-                        option.setLabelHi(optReq.labelHi().trim());
+                        option.setOptionValue(sanitizeRequired(optReq.value()));
+                        option.setLabelEn(sanitizeRequired(optReq.labelEn()));
+                        option.setLabelHi(sanitizeRequired(optReq.labelHi()));
                         option.setDisplayOrder(optReq.displayOrder() != null ? optReq.displayOrder() : optOrder);
                         option.setActive(optReq.isActive() == null || optReq.isActive());
                         question.getOptions().add(option);
@@ -318,9 +322,13 @@ public class FormService {
         );
     }
 
-    private String trimOrNull(String value) {
-        if (value == null) return null;
-        String trimmed = value.trim();
-        return trimmed.isEmpty() ? null : trimmed;
+    private String sanitizeRequired(String value) {
+        String cleaned = inputSanitizer.sanitize(value);
+        return cleaned == null ? "" : cleaned;
+    }
+
+    private String sanitizeOrNull(String value) {
+        String cleaned = inputSanitizer.sanitize(value);
+        return (cleaned == null || cleaned.isEmpty()) ? null : cleaned;
     }
 }

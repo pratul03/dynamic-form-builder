@@ -6,6 +6,7 @@ import com.vahn.formbuilder.dto.SubmissionDtos.SubmissionResponse;
 import com.vahn.formbuilder.dto.SubmissionDtos.SubmissionSummaryResponse;
 import com.vahn.formbuilder.service.SubmissionService;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
@@ -34,7 +35,8 @@ public class SubmissionController {
     public PageResponse<SubmissionSummaryResponse> listSubmissions(
             @PageableDefault(size = 20) Pageable pageable,
             Authentication auth) {
-        return PageResponse.from(submissionService.listSubmissions(auth.getName(), isAdmin(auth), pageable));
+        Pageable bounded = PageRequest.of(Math.max(0, pageable.getPageNumber()), Math.min(pageable.getPageSize(), 50));
+        return PageResponse.from(submissionService.listSubmissions(auth.getName(), isAdmin(auth), bounded));
     }
 
     @GetMapping("/{id}")

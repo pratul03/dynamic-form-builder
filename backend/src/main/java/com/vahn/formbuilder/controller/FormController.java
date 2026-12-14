@@ -6,6 +6,7 @@ import com.vahn.formbuilder.dto.FormDtos.FormSummaryResponse;
 import com.vahn.formbuilder.dto.PageResponse;
 import com.vahn.formbuilder.service.FormService;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
@@ -55,7 +56,8 @@ public class FormController {
 
     @GetMapping
     public PageResponse<FormSummaryResponse> listForms(@PageableDefault(size = 20) Pageable pageable) {
-        return PageResponse.from(formService.listForms(pageable));
+        Pageable bounded = PageRequest.of(Math.max(0, pageable.getPageNumber()), Math.min(pageable.getPageSize(), 50));
+        return PageResponse.from(formService.listForms(bounded));
     }
 
     @GetMapping("/{id}")
