@@ -6,6 +6,7 @@
 
 # Backend (Maven)
 backend/target/
+backend/bin/
 *.log
 
 # Frontend (Next.js)
