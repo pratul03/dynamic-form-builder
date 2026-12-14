@@ -48,7 +48,7 @@ public class FormDtos {
     public record OptionRequest(
             @NotBlank(message = "Option value is required") String value,
             @NotBlank(message = "Option English label is required") String labelEn,
-            @NotBlank(message = "Option Hindi label is required") String labelHi,
+            String labelHi,
             Integer displayOrder,
             Boolean isActive
     ) {}

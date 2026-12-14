@@ -1211,7 +1211,6 @@ export default function FormManagerPage() {
                                     />
                                   ) : (
                                     <input
-                                      required
                                       value={opt.labelHi}
                                       onChange={(e) =>
                                         patchOption(si, qi, oi, "labelHi", e.target.value)

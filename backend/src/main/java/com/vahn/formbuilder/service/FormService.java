@@ -194,11 +194,13 @@ public class FormService {
                 if (qReq.options() != null) {
                     int optOrder = 0;
                     for (OptionRequest optReq : qReq.options()) {
+                        String labelEn = sanitizeRequired(optReq.labelEn());
+                        String labelHi = sanitizeOrNull(optReq.labelHi());
                         QuestionOption option = new QuestionOption();
                         option.setQuestion(question);
                         option.setOptionValue(sanitizeRequired(optReq.value()));
-                        option.setLabelEn(sanitizeRequired(optReq.labelEn()));
-                        option.setLabelHi(sanitizeRequired(optReq.labelHi()));
+                        option.setLabelEn(labelEn);
+                        option.setLabelHi(labelHi != null ? labelHi : labelEn);
                         option.setDisplayOrder(optReq.displayOrder() != null ? optReq.displayOrder() : optOrder);
                         option.setActive(optReq.isActive() == null || optReq.isActive());
                         question.getOptions().add(option);
