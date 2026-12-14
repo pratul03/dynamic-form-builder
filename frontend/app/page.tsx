@@ -1,13 +1,15 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, FileQuestion, RefreshCw } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowRight, FileQuestion } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormInput } from "@/components/form/FormInput";
 import { FormSelect } from "@/components/form/FormSelect";
 import { FormChoiceGroup } from "@/components/form/FormChoiceGroup";
 import { FormDatePicker } from "@/components/form/FormDatePicker";
+import { ActiveFormSkeleton } from "@/components/form/LoadingSkeletons";
 import { useAuth, useLanguage, localized } from "@/components/app-providers";
 import { apiClient, ApiRequestError } from "@/lib/api";
 import { evaluateFormula } from "@/lib/formula";
@@ -93,7 +95,7 @@ function DynamicQuestionField({
         label={label}
         name={question.accessKey}
         value={String(value ?? "")}
-        onChange={(v) => onChange(v)}
+        onChange={(v: string) => onChange(v)}
         required={question.isRequired}
         disabled={disabled}
         error={error}
@@ -101,12 +103,7 @@ function DynamicQuestionField({
     );
   }
 
-  const inputType =
-    question.fieldType === "TEXTAREA"
-      ? "textarea"
-      : question.fieldType === "NUMBER"
-      ? "number"
-      : "text";
+  const inputType = question.fieldType === "TEXTAREA" ? "textarea" : question.fieldType === "NUMBER" ? "number" : "text";
 
   const displayValue =
     isAuto && typeof value === "number"
@@ -139,42 +136,51 @@ function DynamicQuestionField({
 
 export default function ActiveFormPage() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { isAuthenticated } = useAuth();
   const { language } = useLanguage();
 
-  const [form, setForm] = useState<FormDto | null>(null);
   const [values, setValues] = useState<Record<string, unknown>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [missing, setMissing] = useState(false);
-  const [failure, setFailure] = useState("");
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setFailure("");
-    setMissing(false);
-    try {
-      const data = await apiClient.activeForm();
-      setForm(data);
-      const initial: Record<string, unknown> = {};
-      data.sections?.forEach((s) =>
-        s.questions?.forEach((q) => {
-          if (q.defaultValue != null) initial[q.accessKey] = q.defaultValue;
-        })
-      );
-      setValues(initial);
-    } catch (e) {
-      if (e instanceof ApiRequestError && e.status === 404) setMissing(true);
-      else setFailure(e instanceof Error ? e.message : "Could not load form.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const {
+    data: form,
+    isLoading,
+    error: queryError,
+    refetch,
+  } = useQuery<FormDto, ApiRequestError>({
+    queryKey: ["activeForm"],
+    queryFn: () => apiClient.activeForm(),
+  });
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (!form) return;
+    const initial: Record<string, unknown> = {};
+    form.sections?.forEach((s) =>
+      s.questions?.forEach((q) => {
+        if (q.defaultValue != null) initial[q.accessKey] = q.defaultValue;
+      })
+    );
+    setValues(initial);
+  }, [form]);
+
+  const submitMutation = useMutation({
+    mutationFn: (answers: Array<{ accessKey: string; value: string | number | string[] | null }>) =>
+      apiClient.submit(answers),
+    onSuccess: (result) => {
+      void queryClient.invalidateQueries({ queryKey: ["submissions"] });
+      router.push(`/submissions/${encodeURIComponent(result.id)}`);
+    },
+    onError: (e) => {
+      if (e instanceof ApiRequestError) {
+        setErrors(e.fieldErrors);
+        setMessage(e.message);
+      } else {
+        setMessage("Submission failed.");
+      }
+    },
+  });
 
   const questions = useMemo(
     () =>
@@ -215,7 +221,7 @@ export default function ActiveFormPage() {
     });
   };
 
-  const submit = async (e: FormEvent) => {
+  const submit = (e: FormEvent) => {
     e.preventDefault();
     setMessage("");
     if (!isAuthenticated) {
@@ -240,170 +246,143 @@ export default function ActiveFormPage() {
       return;
     }
 
-    try {
-      const answers = questions.map((q) => {
-        const raw = computed[q.accessKey] ?? null;
-        const clean =
-          typeof raw === "string" && (q.fieldType === "TEXT" || q.fieldType === "TEXTAREA")
-            ? sanitizeText(raw)
-            : raw;
-        return {
-          accessKey: q.accessKey,
-          value: clean as string | number | string[] | null,
-        };
-      });
-      const result = await apiClient.submit(answers);
-      router.push(`/submissions/${encodeURIComponent(result.id)}`);
-    } catch (e) {
-      if (e instanceof ApiRequestError) {
-        setErrors(e.fieldErrors);
-        setMessage(e.message);
-      } else {
-        setMessage("Submission failed.");
-      }
-    }
+    const answers = questions.map((q) => {
+      const raw = computed[q.accessKey] ?? null;
+      const clean =
+        typeof raw === "string" && (q.fieldType === "TEXT" || q.fieldType === "TEXTAREA")
+          ? sanitizeText(raw)
+          : raw;
+      return {
+        accessKey: q.accessKey,
+        value: clean as string | number | string[] | null,
+      };
+    });
+    submitMutation.mutate(answers);
   };
 
-  if (loading) {
-    return (
-      <div className="loading-state">
-        <div className="empty-icon">
-          <RefreshCw size={20} />
-        </div>
-        <p className="page-description">Loading the active form…</p>
-      </div>
-    );
-  }
-
-  if (missing) {
-    return (
-      <div className="surface empty-state">
-        <div className="empty-icon">
-          <FileQuestion size={22} />
-        </div>
-        <h2>No active form is currently published</h2>
-        <p>There isn&apos;t a form accepting responses right now. Please check again later.</p>
-        <Button variant="outline" onClick={load} style={{ marginTop: 20 }}>
-          Refresh
-        </Button>
-      </div>
-    );
-  }
-
-  if (failure) {
-    return (
-      <div className="surface empty-state">
-        <div className="empty-icon">
-          <FileQuestion size={22} />
-        </div>
-        <h2>Unable to load the active form</h2>
-        <p>{failure}</p>
-        <Button variant="outline" onClick={load} style={{ marginTop: 20 }}>
-          Try again
-        </Button>
-      </div>
-    );
-  }
-
-  if (!form) return null;
-
-  const activeSections = form.sections
-    .filter((s) => s.isActive)
-    .sort((a, b) => a.displayOrder - b.displayOrder);
-  const title = localized(form.title, form.titleHi, language);
-  const description = localized(form.description, form.descriptionHi, language);
+  const missing = queryError instanceof ApiRequestError && queryError.status === 404;
 
   return (
-    <>
-      <div className="page-header">
-        <div>
-          <div className="page-eyebrow">Response form · Version {form.version}</div>
-          <h1 className="page-title text-balance">{title}</h1>
-          {description && <p className="page-description">{description}</p>}
+    <ActiveFormSkeleton loading={isLoading}>
+      {missing ? (
+        <div className="surface empty-state">
+          <div className="empty-icon">
+            <FileQuestion size={22} />
+          </div>
+          <h2>No active form is currently published</h2>
+          <p>There isn&apos;t a form accepting responses right now. Please check again later.</p>
+          <Button variant="outline" onClick={() => void refetch()} style={{ marginTop: 20 }}>
+            Refresh
+          </Button>
         </div>
-      </div>
-
-      {message && (
-        <div className="alert-box" role="alert" style={{ marginBottom: 18 }}>
-          {message}
+      ) : queryError ? (
+        <div className="surface empty-state">
+          <div className="empty-icon">
+            <FileQuestion size={22} />
+          </div>
+          <h2>Unable to load the active form</h2>
+          <p>{queryError.message}</p>
+          <Button variant="outline" onClick={() => void refetch()} style={{ marginTop: 20 }}>
+            Try again
+          </Button>
         </div>
-      )}
-
-      <form className="form-layout" onSubmit={submit}>
-        <div className="form-main">
-          {activeSections.map((section) => (
-            <section className="surface form-section" key={section.id || section.title}>
-              <h2 className="section-title">
-                {localized(section.title, section.titleHi, language)}
-              </h2>
-              {localized(section.description, section.descriptionHi, language) && (
-                <p className="section-description">
-                  {localized(section.description, section.descriptionHi, language)}
+      ) : !form ? null : (
+        <>
+          <div className="page-header">
+            <div>
+              <div className="page-eyebrow">Response form · Version {form.version}</div>
+              <h1 className="page-title text-balance">
+                {localized(form.title, form.titleHi, language)}
+              </h1>
+              {localized(form.description, form.descriptionHi, language) && (
+                <p className="page-description">
+                  {localized(form.description, form.descriptionHi, language)}
                 </p>
               )}
-              <div className="field-grid">
-                {section.questions
-                  .filter((q) => q.isActive)
-                  .sort((a, b) => a.displayOrder - b.displayOrder)
-                  .map((q) => (
-                    <DynamicQuestionField
-                      key={q.id || q.accessKey}
-                      question={q}
-                      value={computed[q.accessKey]}
-                      onChange={(v) => update(q.accessKey, v)}
-                      error={errors[q.accessKey]}
-                      language={language}
-                    />
-                  ))}
+            </div>
+          </div>
+
+          {message && (
+            <div className="alert-box" role="alert" style={{ marginBottom: 18 }}>
+              {message}
+            </div>
+          )}
+
+          <form className="form-layout" onSubmit={submit}>
+            <div className="form-main">
+              {form.sections
+                .filter((s) => s.isActive)
+                .sort((a, b) => a.displayOrder - b.displayOrder)
+                .map((section) => (
+                  <section className="surface form-section" key={section.id || section.title}>
+                    <h2 className="section-title">
+                      {localized(section.title, section.titleHi, language)}
+                    </h2>
+                    {localized(section.description, section.descriptionHi, language) && (
+                      <p className="section-description">
+                        {localized(section.description, section.descriptionHi, language)}
+                      </p>
+                    )}
+                    <div className="field-grid">
+                      {section.questions
+                        .filter((q) => q.isActive)
+                        .sort((a, b) => a.displayOrder - b.displayOrder)
+                        .map((q) => (
+                          <DynamicQuestionField
+                            key={q.id || q.accessKey}
+                            question={q}
+                            value={computed[q.accessKey]}
+                            onChange={(v) => update(q.accessKey, v)}
+                            error={errors[q.accessKey]}
+                            language={language}
+                          />
+                        ))}
+                    </div>
+                  </section>
+                ))}
+
+              <div className="action-row">
+                <span className="field-hint">
+                  Your responses are saved securely with this form version.
+                </span>
+                <Button type="submit" disabled={submitMutation.isPending}>
+                  {submitMutation.isPending ? "Submitting…" : "Submit response"}
+                  <ArrowRight size={15} data-icon="inline-end" />
+                </Button>
               </div>
-            </section>
-          ))}
+            </div>
 
-          <div className="action-row">
-            <span className="field-hint">
-              Your responses are saved securely with this form version.
-            </span>
-            <Button type="submit">
-              Submit response
-              <ArrowRight size={15} data-icon="inline-end" />
-            </Button>
-          </div>
-        </div>
-
-        <aside className="surface form-aside">
-          <div className="aside-label">Your progress</div>
-          <div className="progress-track">
-            <div
-              className="progress-fill"
-              style={{
-                width: `${Math.min(
-                  100,
-                  Math.round(
-                    (Object.keys(values).filter(
-                      (key) => values[key] !== "" && values[key] != null
-                    ).length /
-                      Math.max(1, questions.length)) *
-                      100
-                  )
-                )}%`,
-              }}
-            />
-          </div>
-          <div className="aside-stat">
-            {questions.length} questions · {activeSections.length} sections
-          </div>
-          <div className="aside-help">
-            Fields marked <span className="required">*</span> are required. Sign in before
-            submitting to keep your response linked to your account.
-          </div>
-        </aside>
-      </form>
-
-      {activeSections.length === 0 && (
-        <div className="surface empty-state">
-          <h2>This form has no active sections</h2>
-        </div>
+            <aside className="surface form-aside">
+              <div className="aside-label">Your progress</div>
+              <div className="progress-track">
+                <div
+                  className="progress-fill"
+                  style={{
+                    width: `${Math.min(
+                      100,
+                      Math.round(
+                        (Object.keys(values).filter(
+                          (key) => values[key] !== "" && values[key] != null
+                        ).length /
+                          Math.max(1, questions.length)) *
+                          100
+                      )
+                    )}%`,
+                  }}
+                />
+              </div>
+              <div className="aside-stat">
+                {questions.length} questions ·{" "}
+                {form.sections.filter((s) => s.isActive).length} sections
+              </div>
+              <div className="aside-help">
+                Fields marked <span className="required">*</span> are required. Sign in before
+                submitting to keep your response linked to your account.
+              </div>
+            </aside>
+          </form>
+        </>
       )}
-    </>
+    </ActiveFormSkeleton>
   );
 }

@@ -1,7 +1,8 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ChevronDown,
   ChevronUp,
@@ -105,9 +106,9 @@ const serialize = (form: FormDto | Partial<FormDto>) => ({
 
 export default function FormManagerPage() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { isAuthenticated, role, hydrated } = useAuth();
 
-  const [forms, setForms] = useState<PageDto<FormSummaryDto> | null>(null);
   const [current, setCurrent] = useState<Partial<FormDto> | null>(() => blankForm());
   const [selectedId, setSelectedId] = useState("");
   const [editorLang, setEditorLang] = useState<EditorLang>("EN");
@@ -116,20 +117,57 @@ export default function FormManagerPage() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState(false);
   const [translating, setTranslating] = useState(false);
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    if (!isAuthenticated || role !== "ADMIN") return;
-    setError("");
-    try {
-      const page = await apiClient.forms(0, 30);
-      setForms(page);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Unable to load forms.");
-    }
-  }, [isAuthenticated, role]);
+  const {
+    data: forms,
+    refetch: refetchForms,
+  } = useQuery<PageDto<FormSummaryDto>, ApiRequestError>({
+    queryKey: ["adminForms"],
+    queryFn: () => apiClient.forms(0, 30),
+    enabled: hydrated && isAuthenticated && role === "ADMIN",
+  });
+
+  const saveMutation = useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: Partial<FormDto> }) =>
+      id ? apiClient.updateForm(id, payload) : apiClient.createForm(payload),
+    onSuccess: (result) => {
+      setSelectedId(result.id);
+      setCurrent(result);
+      setNotice(`Published as version ${result.version} (Active).`);
+      void queryClient.invalidateQueries({ queryKey: ["adminForms"] });
+      void queryClient.invalidateQueries({ queryKey: ["activeForm"] });
+    },
+    onError: (e) => {
+      if (e instanceof ApiRequestError) {
+        setError(e.message);
+        setFieldErrors(e.fieldErrors);
+      } else {
+        setError("Unable to save form.");
+      }
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => apiClient.deleteForm(id),
+    onSuccess: (_, id) => {
+      if (selectedId === id) {
+        setSelectedId("");
+        setCurrent(null);
+      }
+      setNotice("Form version deleted.");
+      void queryClient.invalidateQueries({ queryKey: ["adminForms"] });
+      void queryClient.invalidateQueries({ queryKey: ["activeForm"] });
+    },
+    onError: (e) => {
+      setError(e instanceof Error ? e.message : "Unable to delete form.");
+    },
+  });
+
+  const busy = saveMutation.isPending || deleteMutation.isPending;
+
+  const load = () => void refetchForms();
 
   const loadActiveIntoEditor = async () => {
     setError("");
@@ -152,11 +190,8 @@ export default function FormManagerPage() {
     if (!hydrated) return;
     if (!isAuthenticated) {
       router.replace("/login");
-      return;
     }
-    if (role && role !== "ADMIN") return;
-    void load();
-  }, [hydrated, isAuthenticated, role, router, load]);
+  }, [hydrated, isAuthenticated, router]);
 
   const loadFormIntoEditor = async (id: string) => {
     setError("");
@@ -382,48 +417,20 @@ export default function FormManagerPage() {
       return;
     }
 
-    setBusy(true);
     setError("");
     setFieldErrors({});
     setNotice("");
 
-    try {
-      const payload = serialize(current);
-      const result = selectedId
-        ? await apiClient.updateForm(selectedId, payload)
-        : await apiClient.createForm(payload);
-      setSelectedId(result.id);
-      setCurrent(result);
-      setNotice(`Published as version ${result.version} (Active).`);
-      await load();
-    } catch (e) {
-      if (e instanceof ApiRequestError) {
-        setError(e.message);
-        setFieldErrors(e.fieldErrors);
-      } else {
-        setError("Unable to save form.");
-      }
-    } finally {
-      setBusy(false);
-    }
+    const payload = serialize(current);
+    saveMutation.mutate({ id: selectedId, payload });
   };
 
-  const confirmDeleteVersion = async () => {
+  const confirmDeleteVersion = () => {
     if (!deleteTargetId) return;
     const id = deleteTargetId;
     setDeleteTargetId(null);
     setError("");
-    try {
-      await apiClient.deleteForm(id);
-      if (selectedId === id) {
-        setSelectedId("");
-        setCurrent(null);
-      }
-      setNotice("Form version deleted.");
-      await load();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Unable to delete form.");
-    }
+    deleteMutation.mutate(id);
   };
 
   if (!hydrated) {

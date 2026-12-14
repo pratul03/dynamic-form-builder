@@ -1,16 +1,37 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { configureBoneyard } from "boneyard-js/react";
 import { useAppStore, type Language, type Role } from "@/store/useAppStore";
+
+configureBoneyard({
+  color: "#e6edf2",
+  shimmerColor: "#f6f9fb",
+  animate: "shimmer",
+  transition: 200,
+});
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
   const hydrateSession = useAppStore((s) => s.hydrateSession);
+  const [queryClient] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: {
+            staleTime: 30_000,
+            retry: 1,
+            refetchOnWindowFocus: false,
+          },
+        },
+      })
+  );
 
   useEffect(() => {
     void hydrateSession();
   }, [hydrateSession]);
 
-  return <>{children}</>;
+  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
 }
 
 export function useAuth() {

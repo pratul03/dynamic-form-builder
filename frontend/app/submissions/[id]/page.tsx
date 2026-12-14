@@ -1,15 +1,136 @@
 "use client";
-import { useEffect,useState } from "react";
+
 import Link from "next/link";
-import { useParams,useRouter } from "next/navigation";
-import { ArrowLeft,ClipboardList } from "lucide-react";
+import { useParams, useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { localized,useAuth,useLanguage } from "@/components/app-providers";
-import { apiClient,ApiRequestError } from "@/lib/api";
-import type { SubmissionDto } from "@/types/form";
-const pretty=(v:unknown)=>Array.isArray(v)?v.join(", "):v===null||v===undefined||v===""?"—":String(v);
-export default function SubmissionDetailPage(){const params=useParams<{id:string}>();const router=useRouter();const {isAuthenticated,hydrated}=useAuth();const {language}=useLanguage();const [data,setData]=useState<SubmissionDto|null>(null);const [error,setError]=useState("");const [loading,setLoading]=useState(true);useEffect(()=>{if(!hydrated)return;if(!isAuthenticated){setLoading(false);return;}apiClient.submission(params.id).then(setData).catch(e=>setError(e instanceof ApiRequestError?e.message:"Unable to load this response.")).finally(()=>setLoading(false));},[params.id,isAuthenticated,hydrated]);
- if(!hydrated)return <div className="loading-state"><p className="page-description">Checking session…</p></div>;
- if(!isAuthenticated)return <div className="surface empty-state"><h2>Sign in to view this response</h2><Button onClick={()=>router.push("/login")} style={{marginTop:18}}>Sign in</Button></div>;
- return <><div className="page-header"><div><Link href="/submissions" className="nav-link" style={{height:"auto",padding:0,marginBottom:17,display:"inline-flex"}}><ArrowLeft size={14}/>All submissions</Link><div className="page-eyebrow">Response details</div><h1 className="page-title">{data?localized(data.form.title,data.form.titleHi,language):"Submission"}</h1><p className="page-description">{data?`Submitted by ${data.submittedBy} · ${new Date(data.submittedAt).toLocaleString()} · Form version ${data.formVersion}`:"Review the saved answers for this response."}</p></div></div>{loading?<div className="loading-state">Loading response…</div>:error?<div className="alert-box" role="alert">{error}</div>:data?<div className="content-stack">{data.form.sections.filter(s=>s.isActive).sort((a,b)=>a.displayOrder-b.displayOrder).map(section=><section key={section.id||section.title} className="surface form-section"><h2 className="section-title">{localized(section.title,section.titleHi,language)}</h2>{localized(section.description,section.descriptionHi,language)&&<p className="section-description">{localized(section.description,section.descriptionHi,language)}</p>}{section.questions.filter(q=>q.isActive).sort((a,b)=>a.displayOrder-b.displayOrder).map(question=>{const answer=data.answers.find(a=>a.questionId===question.id||a.accessKey===question.accessKey);return <div className="detail-answer" key={question.id||question.accessKey}><div className="field-label">{localized(question.label,question.labelHi,language)}{question.isRequired&&<span className="required">*</span>}</div><div className="detail-value">{pretty(answer?.value)}</div></div>})}</section>)}<div><Button variant="outline" onClick={()=>router.push("/submissions")}><ClipboardList size={15}/>Back to submissions</Button></div></div>:null}</>;
+import { SubmissionDetailSkeleton } from "@/components/form/LoadingSkeletons";
+import { useAuth, useLanguage, localized } from "@/components/app-providers";
+import { apiClient, ApiRequestError } from "@/lib/api";
+import type { QuestionDto, SubmissionDto } from "@/types/form";
+
+function renderAnswer(question: QuestionDto, raw: unknown, language: "EN" | "HI") {
+  if (raw === null || raw === undefined || raw === "") return "—";
+  if (Array.isArray(raw)) {
+    if (!raw.length) return "—";
+    return raw
+      .map((item) => {
+        const option = question.options.find((o) => o.value === item);
+        return option ? localized(option.labelEn, option.labelHi, language) : String(item);
+      })
+      .join(", ");
+  }
+  const option = question.options.find((o) => o.value === String(raw));
+  const display = option ? localized(option.labelEn, option.labelHi, language) : String(raw);
+  return question.unit ? `${display} ${question.unit}` : display;
+}
+
+export default function SubmissionDetailPage() {
+  const params = useParams<{ id: string }>();
+  const router = useRouter();
+  const { isAuthenticated, hydrated } = useAuth();
+  const { language } = useLanguage();
+
+  const { data, isLoading, error } = useQuery<SubmissionDto, ApiRequestError>({
+    queryKey: ["submission", params.id],
+    queryFn: () => apiClient.submission(params.id),
+    enabled: hydrated && isAuthenticated && Boolean(params.id),
+  });
+
+  if (!hydrated) {
+    return (
+      <SubmissionDetailSkeleton loading={true}>
+        <div />
+      </SubmissionDetailSkeleton>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div className="surface empty-state">
+        <h2>Sign in to view this response</h2>
+        <Button onClick={() => router.push("/login")} style={{ marginTop: 18 }}>
+          Sign in
+        </Button>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="alert-box" role="alert">
+        {error.message}
+      </div>
+    );
+  }
+
+  return (
+    <SubmissionDetailSkeleton loading={isLoading}>
+      {!data ? null : (
+        <>
+          <div style={{ marginBottom: 18 }}>
+            <Link className="nav-link" href="/submissions" style={{ width: "fit-content", paddingLeft: 0 }}>
+              <ArrowLeft size={14} />
+              All submissions
+            </Link>
+          </div>
+          <div className="page-header">
+            <div>
+              <div className="page-eyebrow">
+                Submission record · Form version {data.formVersion}
+              </div>
+              <h1 className="page-title">
+                {localized(data.form.title, data.form.titleHi, language)}
+              </h1>
+              <p className="page-description">
+                Submitted by {data.submittedBy} on {new Date(data.submittedAt).toLocaleString()}
+              </p>
+            </div>
+          </div>
+          <div className="content-stack">
+            {data.form.sections
+              .slice()
+              .sort((a, b) => a.displayOrder - b.displayOrder)
+              .map((section) => (
+                <section className="surface form-section" key={section.id || section.title}>
+                  <h2 className="section-title">
+                    {localized(section.title, section.titleHi, language)}
+                  </h2>
+                  {localized(section.description, section.descriptionHi, language) && (
+                    <p className="section-description">
+                      {localized(section.description, section.descriptionHi, language)}
+                    </p>
+                  )}
+                  <div>
+                    {section.questions
+                      .slice()
+                      .sort((a, b) => a.displayOrder - b.displayOrder)
+                      .map((question) => {
+                        const answer = data.answers.find((a) => a.accessKey === question.accessKey);
+                        return (
+                          <div className="detail-answer" key={question.id || question.accessKey}>
+                            <div className="field-label">
+                              {localized(question.label, question.labelHi, language)}
+                              {!question.isActive && (
+                                <span className="status-badge" style={{ marginLeft: 8 }}>
+                                  Inactive in snapshot
+                                </span>
+                              )}
+                            </div>
+                            <div className="detail-value">
+                              {renderAnswer(question, answer?.value, language)}
+                            </div>
+                            <div className="detail-subtitle">Key: {question.accessKey}</div>
+                          </div>
+                        );
+                      })}
+                  </div>
+                </section>
+              ))}
+          </div>
+        </>
+      )}
+    </SubmissionDetailSkeleton>
+  );
 }
