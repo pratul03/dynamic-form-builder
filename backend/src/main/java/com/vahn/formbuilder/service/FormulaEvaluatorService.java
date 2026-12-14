@@ -20,7 +20,7 @@ public class FormulaEvaluatorService {
             "abs", "acos", "asin", "atan", "cbrt", "ceil", "cos", "cosh",
             "exp", "expm1", "floor", "log", "log10", "log2", "log1p",
             "pow", "signum", "sin", "sinh",
-            "sqrt", "tan", "tanh", "pi", "e", "phi"
+            "sqrt", "tan", "tanh", "pi", "e"
     );
 
     public Set<String> extractVariables(String expression) {
