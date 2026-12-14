@@ -119,13 +119,14 @@ export default function FormManagerPage() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [translating, setTranslating] = useState(false);
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
+  const [formsPage, setFormsPage] = useState(0);
 
   const {
     data: forms,
     refetch: refetchForms,
   } = useQuery<PageDto<FormSummaryDto>, ApiRequestError>({
-    queryKey: ["adminForms"],
-    queryFn: () => apiClient.forms(0, 30),
+    queryKey: ["adminForms", formsPage],
+    queryFn: () => apiClient.forms(formsPage, 10),
     enabled: hydrated && isAuthenticated && role === "ADMIN",
   });
 
@@ -510,54 +511,77 @@ export default function FormManagerPage() {
           {!forms?.content.length ? (
             <div className="p-6 text-center text-sm text-muted-foreground">No forms saved yet.</div>
           ) : (
-            <div className="table-wrap">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Title</th>
-                    <th>Version</th>
-                    <th>Status</th>
-                    <th>Updated</th>
-                    <th className="text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {forms.content.map((form) => (
-                    <tr key={form.id}>
-                      <td className="font-medium">{form.title}</td>
-                      <td>v{form.version}</td>
-                      <td>
-                        <span className={`status-badge ${form.isActive ? "is-active" : ""}`}>
-                          {form.isActive ? "Active" : "Historical"}
-                        </span>
-                      </td>
-                      <td className="table-muted">
-                        {new Date(form.updatedAt).toLocaleString()}
-                      </td>
-                      <td className="text-right">
-                        <div className="inline-flex items-center gap-2">
-                          <Button
-                            size="sm"
-                            variant={selectedId === form.id ? "default" : "outline"}
-                            onClick={() => void loadFormIntoEditor(form.id)}
-                          >
-                            {selectedId === form.id ? "Editing" : "Load into Editor"}
-                          </Button>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            aria-label={`Delete ${form.title}`}
-                            onClick={() => setDeleteTargetId(form.id)}
-                          >
-                            <Trash2 size={14} />
-                          </Button>
-                        </div>
-                      </td>
+            <>
+              <div className="table-wrap">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Title</th>
+                      <th>Version</th>
+                      <th>Status</th>
+                      <th>Updated</th>
+                      <th className="text-right">Actions</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {forms.content.map((form) => (
+                      <tr key={form.id}>
+                        <td className="font-medium">{form.title}</td>
+                        <td>v{form.version}</td>
+                        <td>
+                          <span className={`status-badge ${form.isActive ? "is-active" : ""}`}>
+                            {form.isActive ? "Active" : "Historical"}
+                          </span>
+                        </td>
+                        <td className="table-muted">
+                          {new Date(form.updatedAt).toLocaleString()}
+                        </td>
+                        <td className="text-right">
+                          <div className="inline-flex items-center gap-2">
+                            <Button
+                              size="sm"
+                              variant={selectedId === form.id ? "default" : "outline"}
+                              onClick={() => void loadFormIntoEditor(form.id)}
+                            >
+                              {selectedId === form.id ? "Editing" : "Load into Editor"}
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              aria-label={`Delete ${form.title}`}
+                              onClick={() => setDeleteTargetId(form.id)}
+                            >
+                              <Trash2 size={14} />
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="pagination">
+                <span>
+                  Page {forms.number + 1} of {Math.max(1, forms.totalPages)} ({forms.totalElements} total)
+                </span>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={forms.first}
+                  onClick={() => setFormsPage((p) => Math.max(0, p - 1))}
+                >
+                  Previous
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={forms.last}
+                  onClick={() => setFormsPage((p) => p + 1)}
+                >
+                  Next
+                </Button>
+              </div>
+            </>
           )}
         </section>
       )}
