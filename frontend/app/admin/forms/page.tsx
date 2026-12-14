@@ -574,7 +574,7 @@ export default function FormManagerPage() {
                             <Button
                               size="sm"
                               variant="outline"
-                              onClick={() => void copyShareLink(form.id)}
+                              onClick={() => void copyShareLink(form.formGroupId || form.id)}
                             >
                               <Link2 size={13} />
                               Share Link
@@ -713,7 +713,7 @@ export default function FormManagerPage() {
                   type="button"
                   size="sm"
                   variant="outline"
-                  onClick={() => void copyShareLink(selectedId)}
+                  onClick={() => void copyShareLink(current.formGroupId || selectedId)}
                 >
                   <Link2 size={14} />
                   Copy Share Link

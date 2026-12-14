@@ -14,6 +14,8 @@ public interface FormRepository extends JpaRepository<Form, UUID> {
 
     Optional<Form> findByIdAndDeletedAtIsNull(UUID id);
 
+    Optional<Form> findFirstByFormGroupIdAndDeletedAtIsNullOrderByActiveDescVersionDesc(UUID formGroupId);
+
     Page<Form> findByDeletedAtIsNullOrderByVersionDesc(Pageable pageable);
 
     @Query("SELECT COALESCE(MAX(f.version), 0) FROM Form f")

@@ -59,7 +59,8 @@ public class SubmissionService {
 
     @Transactional
     public SubmissionResponse submitToForm(UUID formId, SubmissionRequest request, String username) {
-        Form targetForm = formRepository.findByIdAndDeletedAtIsNull(formId)
+        Form targetForm = formRepository.findFirstByFormGroupIdAndDeletedAtIsNullOrderByActiveDescVersionDesc(formId)
+                .or(() -> formRepository.findByIdAndDeletedAtIsNull(formId))
                 .orElseThrow(() -> new ResourceNotFoundException("Form not found: " + formId));
         return submitAgainstForm(targetForm, request, username);
     }

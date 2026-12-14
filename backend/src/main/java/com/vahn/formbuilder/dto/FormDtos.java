@@ -55,6 +55,7 @@ public class FormDtos {
 
     public record FormResponse(
             UUID id,
+            UUID formGroupId,
             String title,
             String titleHi,
             String description,
@@ -107,6 +108,7 @@ public class FormDtos {
 
     public record FormSummaryResponse(
             UUID id,
+            UUID formGroupId,
             String title,
             String titleHi,
             int version,

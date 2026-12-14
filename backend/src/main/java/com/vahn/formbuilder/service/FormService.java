@@ -70,7 +70,8 @@ public class FormService {
 
     @Transactional(readOnly = true)
     public FormResponse getPublicFormById(UUID id) {
-        Form form = formRepository.findByIdAndDeletedAtIsNull(id)
+        Form form = formRepository.findFirstByFormGroupIdAndDeletedAtIsNullOrderByActiveDescVersionDesc(id)
+                .or(() -> formRepository.findByIdAndDeletedAtIsNull(id))
                 .orElseThrow(() -> new ResourceNotFoundException("Form not found: " + id));
         return toResponse(form, false);
     }
@@ -102,6 +103,7 @@ public class FormService {
         return formRepository.findByDeletedAtIsNullOrderByVersionDesc(pageable)
                 .map(f -> new FormSummaryResponse(
                         f.getId(),
+                        f.getFormGroupId(),
                         f.getTitle(),
                         f.getTitleHi(),
                         f.getVersion(),
@@ -336,6 +338,7 @@ public class FormService {
 
         return new FormResponse(
                 form.getId(),
+                form.getFormGroupId(),
                 form.getTitle(),
                 form.getTitleHi(),
                 form.getDescription(),
