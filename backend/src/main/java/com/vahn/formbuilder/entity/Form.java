@@ -13,6 +13,9 @@ public class Form {
     @Id
     private UUID id;
 
+    @Column(name = "form_group_id", nullable = false)
+    private UUID formGroupId;
+
     @Column(nullable = false)
     private String title;
 
@@ -63,6 +66,9 @@ public class Form {
 
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
+
+    public UUID getFormGroupId() { return formGroupId; }
+    public void setFormGroupId(UUID formGroupId) { this.formGroupId = formGroupId; }
 
     public String getTitle() { return title; }
     public void setTitle(String title) { this.title = title; }

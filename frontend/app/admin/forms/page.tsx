@@ -626,8 +626,8 @@ export default function FormManagerPage() {
             <div className="flex items-center gap-3">
               <span className="text-xs text-muted-foreground">
                 {selectedId && current.version
-                  ? `Editing v${current.version} → publishes v${(forms?.content[0]?.version ?? current.version) + 1}`
-                  : `New Form → publishes v${(forms?.content[0]?.version ?? 0) + 1}`}
+                  ? `Editing v${current.version} → publishes next version`
+                  : "New Form → publishes v1"}
               </span>
               <Button type="submit" disabled={busy}>
                 <Save size={15} />

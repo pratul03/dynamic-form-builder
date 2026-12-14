@@ -48,15 +48,17 @@ public class FormService {
     @Transactional
     public FormResponse createAndPublish(FormRequest request, String username) {
         validateFormRequest(request);
-        return publishNewVersion(request, username);
+        return publishNewVersion(request, username, UUID.randomUUID(), 1);
     }
 
     @Transactional
     public FormResponse updateForm(UUID formId, FormRequest request, String username) {
-        formRepository.findByIdAndDeletedAtIsNull(formId)
+        Form existing = formRepository.findByIdAndDeletedAtIsNull(formId)
                 .orElseThrow(() -> new ResourceNotFoundException("Form not found: " + formId));
         validateFormRequest(request);
-        return publishNewVersion(request, username);
+        UUID groupId = existing.getFormGroupId();
+        int nextVersion = formRepository.findMaxVersionByFormGroupId(groupId) + 1;
+        return publishNewVersion(request, username, groupId, nextVersion);
     }
 
     @Transactional(readOnly = true)
@@ -113,16 +115,16 @@ public class FormService {
         questionRepository.save(question);
     }
 
-    private FormResponse publishNewVersion(FormRequest request, String username) {
+    private FormResponse publishNewVersion(FormRequest request, String username, UUID formGroupId, int nextVersion) {
         formRepository.findByActiveTrueAndDeletedAtIsNull().ifPresent(existing -> {
             existing.setActive(false);
             formRepository.saveAndFlush(existing);
         });
 
-        int nextVersion = formRepository.findMaxVersion() + 1;
         User creator = username != null ? userRepository.findByUsername(username).orElse(null) : null;
 
         Form form = new Form();
+        form.setFormGroupId(formGroupId);
         form.setTitle(sanitizeRequired(request.title()));
         form.setTitleHi(sanitizeOrNull(request.titleHi()));
         form.setDescription(sanitizeOrNull(request.description()));
