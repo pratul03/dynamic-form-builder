@@ -1,5 +1,6 @@
 server:
   port: ${SERVER_PORT:8080}
+  forward-headers-strategy: native
   tomcat:
     max-http-form-post-size: 1MB
 
@@ -29,7 +30,7 @@ app:
     secret: ${JWT_SECRET:Vahn360DynamicFormBuilderSuperSecretKeyForJwtSigning2026!}
     expiration-ms: ${JWT_EXPIRATION_MS:86400000}
   cors:
-    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,https://*.vercel.app}
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,https://frontend-yd41.vercel.app}
   cookie:
     secure: ${COOKIE_SECURE:false}
     same-site: ${COOKIE_SAME_SITE:Lax}
@@ -54,4 +55,4 @@ management:
         include: health,info,metrics,ratelimiters
   endpoint:
     health:
-      show-details: always
+      show-details: never

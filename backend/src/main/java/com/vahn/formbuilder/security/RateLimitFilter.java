@@ -107,10 +107,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
     }
 
     private String extractClientIp(HttpServletRequest request) {
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) {
-            return forwarded.split(",")[0].trim();
-        }
+        // Relies on server.forward-headers-strategy=native (Tomcat RemoteIpValve)
+        // which resolves the real client IP right-to-left across trusted internal proxies,
+        // preventing clients from spoofing arbitrary X-Forwarded-For headers.
         return request.getRemoteAddr();
     }
 }

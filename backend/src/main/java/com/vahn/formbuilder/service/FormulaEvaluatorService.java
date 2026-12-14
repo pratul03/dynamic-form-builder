@@ -16,12 +16,21 @@ import java.util.regex.Pattern;
 public class FormulaEvaluatorService {
 
     private static final Pattern IDENTIFIER_PATTERN = Pattern.compile("\\b([a-zA-Z][a-zA-Z0-9]*)\\b");
+    private static final Set<String> BUILTIN_IDENTIFIERS = Set.of(
+            "abs", "acos", "asin", "atan", "cbrt", "ceil", "cos", "cosh",
+            "exp", "expm1", "floor", "log", "log10", "log2", "log1p",
+            "pow", "signum", "sin", "sinh",
+            "sqrt", "tan", "tanh", "pi", "e", "phi"
+    );
 
     public Set<String> extractVariables(String expression) {
         Set<String> vars = new LinkedHashSet<>();
         Matcher matcher = IDENTIFIER_PATTERN.matcher(expression);
         while (matcher.find()) {
-            vars.add(matcher.group(1));
+            String token = matcher.group(1);
+            if (!BUILTIN_IDENTIFIERS.contains(token)) {
+                vars.add(token);
+            }
         }
         return vars;
     }
