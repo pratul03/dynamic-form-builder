@@ -1,0 +1,12 @@
+"use client";
+import { FormEvent, useState } from "react";
+import { useRouter } from "next/navigation";
+import { ArrowRight, ShieldCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useAuth, useLanguage } from "@/components/app-providers";
+import { apiClient, ApiRequestError } from "@/lib/api";
+export default function LoginPage(){
+ const router=useRouter();const {signIn}=useAuth();const {language}=useLanguage();const [username,setUsername]=useState("");const [password,setPassword]=useState("");const [error,setError]=useState("");const [busy,setBusy]=useState(false);
+ const submit=async(e:FormEvent)=>{e.preventDefault();setBusy(true);setError("");try{const result=await apiClient.login(username,password);signIn(result);router.push(result.role==="ADMIN"?"/admin/forms":"/");}catch(cause){setError(cause instanceof ApiRequestError?cause.message:"Unable to sign in.");}finally{setBusy(false);}};
+ return <div className="auth-wrap"><div className="page-eyebrow">Workspace access</div><div className="surface auth-card" style={{marginTop:12}}><div className="empty-icon"><ShieldCheck size={22}/></div><h1>{language==="HI"?"वापस स्वागत है":"Welcome back"}</h1><p>Sign in with your account to complete forms or manage published versions.</p>{error&&<div className="alert-box" role="alert" style={{marginBottom:17}}>{error}</div>}<form className="auth-fields" onSubmit={submit}><div className="field"><label className="field-label" htmlFor="username">Username</label><div className="input-wrap"><input id="username" autoComplete="username" required value={username} onChange={e=>setUsername(e.target.value)} placeholder="Your username"/></div></div><div className="field"><label className="field-label" htmlFor="password">Password</label><div className="input-wrap"><input id="password" type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Your password"/></div></div><Button type="submit" disabled={busy}>{busy?"Signing in…":"Sign in"}<ArrowRight size={15} data-icon="inline-end"/></Button></form><div className="demo-row"><Button type="button" size="sm" variant="outline" onClick={()=>{setUsername("admin");setPassword("admin123")}}>Demo Admin <code>admin</code></Button><Button type="button" size="sm" variant="outline" onClick={()=>{setUsername("user");setPassword("user123")}}>Demo User <code>user</code></Button></div><div className="auth-caption">Demo accounts work only when enabled by the backend.</div></div></div>;
+}

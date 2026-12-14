@@ -1,0 +1,49 @@
+package com.vahn.formbuilder.controller;
+
+import com.vahn.formbuilder.dto.SubmissionDtos.SubmissionRequest;
+import com.vahn.formbuilder.dto.SubmissionDtos.SubmissionResponse;
+import com.vahn.formbuilder.dto.SubmissionDtos.SubmissionSummaryResponse;
+import com.vahn.formbuilder.service.SubmissionService;
+import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/submissions")
+public class SubmissionController {
+
+    private final SubmissionService submissionService;
+
+    public SubmissionController(SubmissionService submissionService) {
+        this.submissionService = submissionService;
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public SubmissionResponse submit(@Valid @RequestBody SubmissionRequest request, Authentication auth) {
+        return submissionService.submit(request, auth.getName());
+    }
+
+    @GetMapping
+    public Page<SubmissionSummaryResponse> listSubmissions(
+            @PageableDefault(size = 20) Pageable pageable,
+            Authentication auth) {
+        return submissionService.listSubmissions(auth.getName(), isAdmin(auth), pageable);
+    }
+
+    @GetMapping("/{id}")
+    public SubmissionResponse getSubmission(@PathVariable UUID id, Authentication auth) {
+        return submissionService.getSubmission(id, auth.getName(), isAdmin(auth));
+    }
+
+    private boolean isAdmin(Authentication auth) {
+        return auth.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+    }
+}

@@ -1,0 +1,11 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/formbuilder_test
+    username: postgres
+    password: postgres
+  flyway:
+    clean-disabled: false
+
+app:
+  seed:
+    enabled: true
