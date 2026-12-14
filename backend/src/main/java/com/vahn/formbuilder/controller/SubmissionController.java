@@ -28,7 +28,7 @@ public class SubmissionController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public SubmissionResponse submit(@Valid @RequestBody SubmissionRequest request, Authentication auth) {
-        return submissionService.submit(request, auth.getName());
+        return submissionService.submit(request, auth != null ? auth.getName() : null);
     }
 
     @GetMapping
@@ -41,7 +41,8 @@ public class SubmissionController {
 
     @GetMapping("/{id}")
     public SubmissionResponse getSubmission(@PathVariable UUID id, Authentication auth) {
-        return submissionService.getSubmission(id, auth.getName(), isAdmin(auth));
+        String username = auth != null ? auth.getName() : null;
+        return submissionService.getSubmission(id, username, auth != null && isAdmin(auth));
     }
 
     private boolean isAdmin(Authentication auth) {

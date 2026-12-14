@@ -190,8 +190,8 @@ public class SubmissionService {
     public SubmissionResponse getSubmission(UUID id, String username, boolean isAdmin) {
         Submission submission = submissionRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Submission not found: " + id));
-        if (!isAdmin) {
-            String owner = submission.getSubmittedBy() != null ? submission.getSubmittedBy().getUsername() : null;
+        if (!isAdmin && submission.getSubmittedBy() != null) {
+            String owner = submission.getSubmittedBy().getUsername();
             if (!Objects.equals(owner, username)) {
                 throw new AccessDeniedException("You do not have permission to view this submission");
             }

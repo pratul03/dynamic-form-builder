@@ -10,7 +10,7 @@ import { FormSelect } from "@/components/form/FormSelect";
 import { FormChoiceGroup } from "@/components/form/FormChoiceGroup";
 import { FormDatePicker } from "@/components/form/FormDatePicker";
 import { ActiveFormSkeleton } from "@/components/form/LoadingSkeletons";
-import { useAuth, useLanguage, localized } from "@/components/app-providers";
+import { useLanguage, localized } from "@/components/app-providers";
 import { apiClient, ApiRequestError } from "@/lib/api";
 import { evaluateFormula } from "@/lib/formula";
 import { sanitizeText } from "@/lib/sanitize";
@@ -137,7 +137,6 @@ function DynamicQuestionField({
 export default function ActiveFormPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { isAuthenticated } = useAuth();
   const { language } = useLanguage();
 
   const [values, setValues] = useState<Record<string, unknown>>({});
@@ -224,10 +223,6 @@ export default function ActiveFormPage() {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     setMessage("");
-    if (!isAuthenticated) {
-      router.push("/login");
-      return;
-    }
 
     const invalid: Record<string, string> = {};
     for (const q of questions) {

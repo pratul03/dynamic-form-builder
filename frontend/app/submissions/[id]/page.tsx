@@ -29,13 +29,13 @@ function renderAnswer(question: QuestionDto, raw: unknown, language: "EN" | "HI"
 export default function SubmissionDetailPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
-  const { isAuthenticated, hydrated } = useAuth();
+  const { hydrated } = useAuth();
   const { language } = useLanguage();
 
   const { data, isLoading, error } = useQuery<SubmissionDto, ApiRequestError>({
     queryKey: ["submission", params.id],
     queryFn: () => apiClient.submission(params.id),
-    enabled: hydrated && isAuthenticated && Boolean(params.id),
+    enabled: hydrated && Boolean(params.id),
   });
 
   if (!hydrated) {
@@ -46,18 +46,18 @@ export default function SubmissionDetailPage() {
     );
   }
 
-  if (!isAuthenticated) {
-    return (
-      <div className="surface empty-state">
-        <h2>Sign in to view this response</h2>
-        <Button onClick={() => router.push("/login")} style={{ marginTop: 18 }}>
-          Sign in
-        </Button>
-      </div>
-    );
-  }
-
   if (error) {
+    if (error.status === 401 || error.status === 403) {
+      return (
+        <div className="surface empty-state">
+          <h2>Sign in to view this response</h2>
+          <p>This submission belongs to a specific user account.</p>
+          <Button onClick={() => router.push("/login")} style={{ marginTop: 18 }}>
+            Sign in
+          </Button>
+        </div>
+      );
+    }
     return (
       <div className="alert-box" role="alert">
         {error.message}
