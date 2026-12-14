@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/form/ConfirmDialog";
+import { FormSelect } from "@/components/form/FormSelect";
 import { useAuth } from "@/components/app-providers";
 import { apiClient, ApiRequestError } from "@/lib/api";
 import type {
@@ -922,21 +923,21 @@ export default function FormManagerPage() {
                           </div>
 
                           {/* Field Type */}
-                          <div className="editor-control">
-                            <label>Field Type</label>
-                            <select
-                              value={question.fieldType}
-                              onChange={(e) => patchQuestion(si, qi, "fieldType", e.target.value)}
-                            >
-                              {["TEXT", "TEXTAREA", "NUMBER", "DROPDOWN", "RADIO", "CHECKBOX", "DATE"].map(
-                                (t) => (
-                                  <option key={t} value={t}>
-                                    {t}
-                                  </option>
-                                )
-                              )}
-                            </select>
-                          </div>
+                          <FormSelect
+                            compact
+                            label="Field Type"
+                            value={question.fieldType}
+                            onChange={(val) => patchQuestion(si, qi, "fieldType", val)}
+                            options={[
+                              { value: "TEXT", label: "Short Text", description: "Single-line input" },
+                              { value: "TEXTAREA", label: "Paragraph", description: "Multi-line text" },
+                              { value: "NUMBER", label: "Number", description: "Numeric / formula input" },
+                              { value: "DROPDOWN", label: "Dropdown", description: "Single-select menu" },
+                              { value: "RADIO", label: "Multiple Choice", description: "Radio buttons" },
+                              { value: "CHECKBOX", label: "Checkboxes", description: "Multi-select options" },
+                              { value: "DATE", label: "Date", description: "Calendar date picker" },
+                            ]}
+                          />
 
                           {/* Placeholder */}
                           {editorLang === "EN" ? (
@@ -983,18 +984,16 @@ export default function FormManagerPage() {
                           </div>
 
                           {/* Calculation Mode */}
-                          <div className="editor-control">
-                            <label>Calculation Mode</label>
-                            <select
-                              value={question.calculationMode}
-                              onChange={(e) =>
-                                patchQuestion(si, qi, "calculationMode", e.target.value)
-                              }
-                            >
-                              <option value="MANUAL">Manual</option>
-                              <option value="AUTO">Auto-Calculate</option>
-                            </select>
-                          </div>
+                          <FormSelect
+                            compact
+                            label="Calculation Mode"
+                            value={question.calculationMode}
+                            onChange={(val) => patchQuestion(si, qi, "calculationMode", val)}
+                            options={[
+                              { value: "MANUAL", label: "Manual", description: "User enters value" },
+                              { value: "AUTO", label: "Auto-Calculate", description: "Formula-driven" },
+                            ]}
+                          />
 
                           {question.calculationMode === "AUTO" && (
                             <div className="editor-control md:col-span-2">
