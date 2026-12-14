@@ -3,9 +3,9 @@ package com.vahn.formbuilder.controller;
 import com.vahn.formbuilder.dto.FormDtos.FormRequest;
 import com.vahn.formbuilder.dto.FormDtos.FormResponse;
 import com.vahn.formbuilder.dto.FormDtos.FormSummaryResponse;
+import com.vahn.formbuilder.dto.PageResponse;
 import com.vahn.formbuilder.service.FormService;
 import jakarta.validation.Valid;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
@@ -54,8 +54,8 @@ public class FormController {
     }
 
     @GetMapping
-    public Page<FormSummaryResponse> listForms(@PageableDefault(size = 20) Pageable pageable) {
-        return formService.listForms(pageable);
+    public PageResponse<FormSummaryResponse> listForms(@PageableDefault(size = 20) Pageable pageable) {
+        return PageResponse.from(formService.listForms(pageable));
     }
 
     @GetMapping("/{id}")

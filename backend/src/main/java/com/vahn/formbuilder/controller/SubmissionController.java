@@ -1,11 +1,11 @@
 package com.vahn.formbuilder.controller;
 
+import com.vahn.formbuilder.dto.PageResponse;
 import com.vahn.formbuilder.dto.SubmissionDtos.SubmissionRequest;
 import com.vahn.formbuilder.dto.SubmissionDtos.SubmissionResponse;
 import com.vahn.formbuilder.dto.SubmissionDtos.SubmissionSummaryResponse;
 import com.vahn.formbuilder.service.SubmissionService;
 import jakarta.validation.Valid;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
@@ -31,10 +31,10 @@ public class SubmissionController {
     }
 
     @GetMapping
-    public Page<SubmissionSummaryResponse> listSubmissions(
+    public PageResponse<SubmissionSummaryResponse> listSubmissions(
             @PageableDefault(size = 20) Pageable pageable,
             Authentication auth) {
-        return submissionService.listSubmissions(auth.getName(), isAdmin(auth), pageable);
+        return PageResponse.from(submissionService.listSubmissions(auth.getName(), isAdmin(auth), pageable));
     }
 
     @GetMapping("/{id}")
