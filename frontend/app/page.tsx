@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { FormInput } from "@/components/form/FormInput";
 import { FormSelect } from "@/components/form/FormSelect";
 import { FormChoiceGroup } from "@/components/form/FormChoiceGroup";
+import { FormDatePicker } from "@/components/form/FormDatePicker";
 import { useAuth, useLanguage, localized } from "@/components/app-providers";
 import { apiClient, ApiRequestError } from "@/lib/api";
 import { evaluateFormula } from "@/lib/formula";
@@ -86,13 +87,25 @@ function DynamicQuestionField({
     );
   }
 
+  if (question.fieldType === "DATE") {
+    return (
+      <FormDatePicker
+        label={label}
+        name={question.accessKey}
+        value={String(value ?? "")}
+        onChange={(v) => onChange(v)}
+        required={question.isRequired}
+        disabled={disabled}
+        error={error}
+      />
+    );
+  }
+
   const inputType =
     question.fieldType === "TEXTAREA"
       ? "textarea"
       : question.fieldType === "NUMBER"
       ? "number"
-      : question.fieldType === "DATE"
-      ? "date"
       : "text";
 
   const displayValue =
