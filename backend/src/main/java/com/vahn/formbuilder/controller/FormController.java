@@ -54,6 +54,16 @@ public class FormController {
         return formService.getActiveForm(includeInactive);
     }
 
+    @GetMapping("/public/{id}")
+    public FormResponse getPublicForm(@PathVariable UUID id) {
+        return formService.getPublicFormById(id);
+    }
+
+    @PostMapping("/{id}/publish")
+    public FormResponse publishForm(@PathVariable UUID id) {
+        return formService.publishExistingForm(id);
+    }
+
     @GetMapping
     public PageResponse<FormSummaryResponse> listForms(@PageableDefault(size = 20) Pageable pageable) {
         Pageable bounded = PageRequest.of(Math.max(0, pageable.getPageNumber()), Math.min(pageable.getPageSize(), 50));

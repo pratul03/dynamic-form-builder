@@ -69,6 +69,28 @@ public class FormService {
     }
 
     @Transactional(readOnly = true)
+    public FormResponse getPublicFormById(UUID id) {
+        Form form = formRepository.findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Form not found: " + id));
+        return toResponse(form, false);
+    }
+
+    @Transactional
+    public FormResponse publishExistingForm(UUID id) {
+        Form target = formRepository.findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Form not found: " + id));
+        if (!target.isActive()) {
+            formRepository.findByActiveTrueAndDeletedAtIsNull().ifPresent(existing -> {
+                existing.setActive(false);
+                formRepository.saveAndFlush(existing);
+            });
+            target.setActive(true);
+            target = formRepository.save(target);
+        }
+        return toResponse(target, true);
+    }
+
+    @Transactional(readOnly = true)
     public FormResponse getFormById(UUID id) {
         Form form = formRepository.findByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Form not found: " + id));

@@ -54,6 +54,17 @@ public class SubmissionService {
     public SubmissionResponse submit(SubmissionRequest request, String username) {
         Form activeForm = formRepository.findByActiveTrueAndDeletedAtIsNull()
                 .orElseThrow(() -> new ResourceNotFoundException("No active form is currently published"));
+        return submitAgainstForm(activeForm, request, username);
+    }
+
+    @Transactional
+    public SubmissionResponse submitToForm(UUID formId, SubmissionRequest request, String username) {
+        Form targetForm = formRepository.findByIdAndDeletedAtIsNull(formId)
+                .orElseThrow(() -> new ResourceNotFoundException("Form not found: " + formId));
+        return submitAgainstForm(targetForm, request, username);
+    }
+
+    private SubmissionResponse submitAgainstForm(Form activeForm, SubmissionRequest request, String username) {
 
         List<Question> activeQuestions = activeForm.getSections().stream()
                 .filter(s -> s.isActive() && s.getDeletedAt() == null)

@@ -76,6 +76,9 @@ export const apiClient = {
   me: () => api<{ username: string; role: "ADMIN" | "USER" }>("/auth/me"),
   activeForm: (includeInactive = false) =>
     api<FormDto>(`/forms/active${includeInactive ? "?includeInactive=true" : ""}`),
+  publicForm: (id: string) => api<FormDto>(`/forms/public/${encodeURIComponent(id)}`),
+  publishForm: (id: string) =>
+    api<FormDto>(`/forms/${encodeURIComponent(id)}/publish`, { method: "POST" }),
   forms: (page = 0, size = 20) => api<PageDto<FormSummaryDto>>(`/forms?page=${page}&size=${size}`),
   form: (id: string) => api<FormDto>(`/forms/${encodeURIComponent(id)}`),
   createForm: (value: Partial<FormDto>) =>
@@ -101,4 +104,12 @@ export const apiClient = {
   submission: (id: string) => api<SubmissionDto>(`/submissions/${encodeURIComponent(id)}`),
   submit: (answers: Array<{ accessKey: string; value: string | number | string[] | null }>) =>
     api<SubmissionDto>("/submissions", { method: "POST", body: JSON.stringify({ answers }) }),
+  submitToForm: (
+    formId: string,
+    answers: Array<{ accessKey: string; value: string | number | string[] | null }>
+  ) =>
+    api<SubmissionDto>(`/submissions/${encodeURIComponent(formId)}`, {
+      method: "POST",
+      body: JSON.stringify({ answers }),
+    }),
 };

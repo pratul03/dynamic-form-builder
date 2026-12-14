@@ -9,6 +9,7 @@ import {
   FilePlus2,
   History,
   Languages,
+  Link2,
   Plus,
   RefreshCw,
   Save,
@@ -166,7 +167,29 @@ export default function FormManagerPage() {
     },
   });
 
-  const busy = saveMutation.isPending || deleteMutation.isPending;
+  const publishMutation = useMutation({
+    mutationFn: (id: string) => apiClient.publishForm(id),
+    onSuccess: (result) => {
+      setNotice(`Published "${result.title}" (v${result.version}) as the active form.`);
+      void queryClient.invalidateQueries({ queryKey: ["adminForms"] });
+      void queryClient.invalidateQueries({ queryKey: ["activeForm"] });
+    },
+    onError: (e) => {
+      setError(e instanceof Error ? e.message : "Unable to publish form.");
+    },
+  });
+
+  const busy = saveMutation.isPending || deleteMutation.isPending || publishMutation.isPending;
+
+  const copyShareLink = async (id: string) => {
+    const url = `${window.location.origin}/f/${id}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setNotice(`Copied public share link: ${url}`);
+    } catch {
+      setNotice(`Public share link: ${url}`);
+    }
+  };
 
   const load = () => void refetchForms();
 
@@ -538,6 +561,24 @@ export default function FormManagerPage() {
                         </td>
                         <td className="text-right">
                           <div className="inline-flex items-center gap-2">
+                            {!form.isActive && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={busy}
+                                onClick={() => publishMutation.mutate(form.id)}
+                              >
+                                Publish
+                              </Button>
+                            )}
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => void copyShareLink(form.id)}
+                            >
+                              <Link2 size={13} />
+                              Share Link
+                            </Button>
                             <Button
                               size="sm"
                               variant={selectedId === form.id ? "default" : "outline"}
@@ -667,6 +708,17 @@ export default function FormManagerPage() {
             </div>
 
             <div className="flex items-center gap-3">
+              {selectedId && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void copyShareLink(selectedId)}
+                >
+                  <Link2 size={14} />
+                  Copy Share Link
+                </Button>
+              )}
               <span className="text-xs text-muted-foreground">
                 {selectedId && current.version
                   ? `Editing v${current.version} → publishes next version`

@@ -31,6 +31,15 @@ public class SubmissionController {
         return submissionService.submit(request, auth != null ? auth.getName() : null);
     }
 
+    @PostMapping("/{formId}")
+    @ResponseStatus(HttpStatus.CREATED)
+    public SubmissionResponse submitToForm(
+            @PathVariable UUID formId,
+            @Valid @RequestBody SubmissionRequest request,
+            Authentication auth) {
+        return submissionService.submitToForm(formId, request, auth != null ? auth.getName() : null);
+    }
+
     @GetMapping
     public PageResponse<SubmissionSummaryResponse> listSubmissions(
             @PageableDefault(size = 20) Pageable pageable,
