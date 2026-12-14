@@ -2,6 +2,9 @@ package com.vahn.formbuilder.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vahn.formbuilder.dto.ApiError;
+import io.github.resilience4j.ratelimiter.RateLimiter;
+import io.github.resilience4j.ratelimiter.RateLimiterConfig;
+import io.github.resilience4j.ratelimiter.RateLimiterRegistry;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -13,23 +16,18 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.util.ArrayDeque;
-import java.util.Deque;
+import java.time.Duration;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Component
 public class RateLimitFilter extends OncePerRequestFilter {
-
-    private static final long WINDOW_MS = 60_000L;
 
     private final boolean enabled;
     private final int authLimitPerMinute;
     private final int writeLimitPerMinute;
     private final int readLimitPerMinute;
     private final ObjectMapper objectMapper;
-
-    private final ConcurrentHashMap<String, Deque<Long>> requestWindows = new ConcurrentHashMap<>();
+    private final RateLimiterRegistry rateLimiterRegistry;
 
     public RateLimitFilter(
             @Value("${app.rate-limit.enabled:true}") boolean enabled,
@@ -42,6 +40,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
         this.writeLimitPerMinute = writeLimitPerMinute;
         this.readLimitPerMinute = readLimitPerMinute;
         this.objectMapper = objectMapper;
+        this.rateLimiterRegistry = RateLimiterRegistry.ofDefaults();
     }
 
     @Override
@@ -76,24 +75,16 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
         String clientIp = extractClientIp(request);
         String key = clientIp + ":" + bucket;
-        long now = System.currentTimeMillis();
 
-        Deque<Long> timestamps = requestWindows.computeIfAbsent(key, k -> new ArrayDeque<>());
-        boolean allowed;
-        int remaining;
-        synchronized (timestamps) {
-            while (!timestamps.isEmpty() && now - timestamps.peekFirst() >= WINDOW_MS) {
-                timestamps.pollFirst();
-            }
-            if (timestamps.size() < limit) {
-                timestamps.addLast(now);
-                allowed = true;
-                remaining = limit - timestamps.size();
-            } else {
-                allowed = false;
-                remaining = 0;
-            }
-        }
+        RateLimiterConfig config = RateLimiterConfig.custom()
+                .limitForPeriod(limit)
+                .limitRefreshPeriod(Duration.ofMinutes(1))
+                .timeoutDuration(Duration.ZERO)
+                .build();
+
+        RateLimiter limiter = rateLimiterRegistry.rateLimiter(key, config);
+        boolean allowed = limiter.acquirePermission();
+        int remaining = Math.max(0, limiter.getMetrics().getAvailablePermissions());
 
         response.setHeader("X-RateLimit-Limit", String.valueOf(limit));
         response.setHeader("X-RateLimit-Remaining", String.valueOf(remaining));
