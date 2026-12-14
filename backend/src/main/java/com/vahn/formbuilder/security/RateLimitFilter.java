@@ -1,10 +1,11 @@
 package com.vahn.formbuilder.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import com.vahn.formbuilder.dto.ApiError;
 import io.github.resilience4j.ratelimiter.RateLimiter;
 import io.github.resilience4j.ratelimiter.RateLimiterConfig;
-import io.github.resilience4j.ratelimiter.RateLimiterRegistry;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -27,7 +28,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private final int writeLimitPerMinute;
     private final int readLimitPerMinute;
     private final ObjectMapper objectMapper;
-    private final RateLimiterRegistry rateLimiterRegistry;
+    private final Cache<String, RateLimiter> limiterCache;
 
     public RateLimitFilter(
             @Value("${app.rate-limit.enabled:true}") boolean enabled,
@@ -40,7 +41,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
         this.writeLimitPerMinute = writeLimitPerMinute;
         this.readLimitPerMinute = readLimitPerMinute;
         this.objectMapper = objectMapper;
-        this.rateLimiterRegistry = RateLimiterRegistry.ofDefaults();
+        this.limiterCache = Caffeine.newBuilder()
+                .maximumSize(10_000)
+                .expireAfterAccess(Duration.ofMinutes(15))
+                .build();
     }
 
     @Override
@@ -76,13 +80,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
         String clientIp = extractClientIp(request);
         String key = clientIp + ":" + bucket;
 
-        RateLimiterConfig config = RateLimiterConfig.custom()
+        RateLimiter limiter = limiterCache.get(key, k -> RateLimiter.of(k, RateLimiterConfig.custom()
                 .limitForPeriod(limit)
                 .limitRefreshPeriod(Duration.ofMinutes(1))
                 .timeoutDuration(Duration.ZERO)
-                .build();
+                .build()));
 
-        RateLimiter limiter = rateLimiterRegistry.rateLimiter(key, config);
         boolean allowed = limiter.acquirePermission();
         int remaining = Math.max(0, limiter.getMetrics().getAvailablePermissions());
 
