@@ -32,7 +32,9 @@ cd backend
 - **Seeded Demo Accounts:**
   - **Admin:** `admin` / `admin123`
   - **User:** `user` / `user123`
-- **Seeded Active Form:** *Health & Lifestyle Assessment* (includes `NUMBER` with units, `AUTO` BMI calculation, bilingual `DROPDOWN`/`RADIO`/`CHECKBOX`, `DATE`, `required`, and `non-editable` fields).
+- **Seeded Forms (2 forms out of the box):**
+  - **Active:** *Vahn360 Dealership & Vehicle Intake Form* (dealership onboarding, vehicle P&L with `AUTO` `netProfit` & `profitMargin` formulas, bilingual options, `DATE`, `CHECKBOX`, `TEXTAREA`).
+  - **Historical / Sample:** *Health & Lifestyle Assessment* (includes `NUMBER` with units, `AUTO` BMI calculation, bilingual `DROPDOWN`/`RADIO`/`CHECKBOX`, `DATE`, `required`, and `non-editable` fields).
 
 ### 3. Run the Frontend (Next.js)
 ```bash

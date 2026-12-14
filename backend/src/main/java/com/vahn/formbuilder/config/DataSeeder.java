@@ -44,6 +44,7 @@ public class DataSeeder implements CommandLineRunner {
 
         if (formRepository.count() == 0) {
             seedSampleActiveForm();
+            seedVahn360IntakeForm();
         }
     }
 
@@ -108,5 +109,80 @@ public class DataSeeder implements CommandLineRunner {
                 )
         );
         formService.createAndPublish(sample, "admin");
+    }
+
+    private void seedVahn360IntakeForm() {
+        FormRequest vahn360 = new FormRequest(
+                "Vahn360 Dealership & Vehicle Intake Form",
+                "Vahn360 ডিলারশিপ এবং গাড়ির ইনটেক ফর্ম",
+                "Onboard a used-car dealership onto Vahn360 Dealer OS and calculate per-vehicle profit & margin automatically.",
+                "Vahn360 ডিলার OS-এ একটি ব্যবহৃত-গাড়ির ডিলারশিপকে অন্তর্ভুক্ত করুন এবং স্বয়ংক্রিয়ভাবে প্রতি-গাড়ির মুনাফা ও মার্জিন গণনা করুন।",
+                List.of(
+                        new SectionRequest(
+                                "Dealership Profile",
+                                "ডিলারশিপের প্রোফাইল",
+                                "Basic details about the used car dealership and current workflow.",
+                                "ব্যবহৃত গাড়ির ডিলারশিপ এবং বর্তমান ওয়ার্কফ্লো সম্পর্কে মৌলিক বিবরণ।",
+                                0,
+                                true,
+                                List.of(
+                                        new QuestionRequest("dealerName", "Dealership Name", "ডিলারশিপের নাম", "e.g. Apex Auto Hub", "যেমন, Apex Auto Hub", null, "TEXT", null, true, true, true, "MANUAL", null, 0, List.of()),
+                                        new QuestionRequest("onboardingDate", "Onboarding Date", "জয়েন করার তারিখ", null, null, null, "DATE", null, true, true, true, "MANUAL", null, 1, List.of()),
+                                        new QuestionRequest("dealerCity", "Primary Dealership City", "প্রাথমিক ডিলারশিপের শহর", null, null, null, "DROPDOWN", null, true, true, true, "MANUAL", null, 2, List.of(
+                                                new OptionRequest("delhiNcr", "Delhi NCR", "দিল্লি এনসিআর", 0, true),
+                                                new OptionRequest("mumbai", "Mumbai", "মুম্বই", 1, true),
+                                                new OptionRequest("bengaluru", "Bengaluru", "বেঙ্গালুরু", 2, true),
+                                                new OptionRequest("pune", "Pune", "পুনে", 3, true),
+                                                new OptionRequest("jaipur", "Jaipur", "জয়পুর", 4, true),
+                                                new OptionRequest("kolkata", "Kolkata", "কলকাতা", 5, true)
+                                        )),
+                                        new QuestionRequest("platformPlan", "Operating System Tier", "অপারেটিং সিস্টেম", null, null, "Vahn360 Dealer OS", "TEXT", null, false, false, true, "MANUAL", null, 3, List.of()),
+                                        new QuestionRequest("inspectorName", "Inspector Name", null, null, null, null, "TEXT", null, false, true, true, "MANUAL", null, 4, List.of())
+                                )
+                        ),
+                        new SectionRequest(
+                                "Vehicle Intake & True P&L",
+                                "গাড়ির ইনটেক এবং প্রকৃত লাভ-ক্ষতি",
+                                "Enter vehicle pricing to auto-calculate net profit and margin.",
+                                "নিট মুনাফা এবং মার্জিন অটো-ক্যালকুলেট করতে গাড়ির মূল্য লিখুন।",
+                                1,
+                                true,
+                                List.of(
+                                        new QuestionRequest("regNumber", "Vehicle Registration Number", "গাড়ির রেজিস্ট্রেশন নম্বর।", "e.g. MH12AB1234", "যেমন MH12AB1234", null, "TEXT", null, true, true, true, "MANUAL", null, 0, List.of()),
+                                        new QuestionRequest("fuelType", "Fuel Type", "জ্বালানির ধরন", null, null, null, "RADIO", null, true, true, true, "MANUAL", null, 1, List.of(
+                                                new OptionRequest("petrol", "Petrol", "পেট্রল", 0, true),
+                                                new OptionRequest("diesel", "Diesel", "ডিজেল", 1, true),
+                                                new OptionRequest("cng", "CNG", "CNG", 2, true),
+                                                new OptionRequest("ev", "Electric (EV)", "বৈদ্যুতিক (EV)", 3, true)
+                                        )),
+                                        new QuestionRequest("purchasePrice", "Purchase Price", "ক্রয় মূল্য", "e.g. 500000", "যেমন ৫০০০০০", null, "NUMBER", "INR", true, true, true, "MANUAL", null, 2, List.of()),
+                                        new QuestionRequest("refurbCost", "Refurbishment & Challan Cost", "মেরামত ও চালান খরচ", "e.g. 25000", "যেমন ২৫০০০", null, "NUMBER", "INR", false, true, true, "MANUAL", null, 3, List.of()),
+                                        new QuestionRequest("sellingPrice", "Expected Selling Price", "প্রত্যাশিত বিক্রয় মূল্য", "e.g. 600000", "যেমন ৬০০০০০", null, "NUMBER", "INR", true, true, true, "MANUAL", null, 4, List.of()),
+                                        new QuestionRequest("netProfit", "Estimated Net Profit", "আনুমানিক নিট মুনাফা", null, null, null, "NUMBER", "INR", false, false, true, "AUTO", "sellingPrice - (purchasePrice + refurbCost)", 5, List.of()),
+                                        new QuestionRequest("profitMargin", "Estimated Profit Margin", "আনুমানিক লাভজনক মার্জিন", null, null, null, "NUMBER", "%", false, false, true, "AUTO", "(netProfit / sellingPrice) * 100", 6, List.of())
+                                )
+                        ),
+                        new SectionRequest(
+                                "Vahn360 Modules & Notes",
+                                "Vahn360 মডিউল এবং নোট",
+                                "Select the Vahn360 modules required for this dealership.",
+                                "এই ডিলারশিপের জন্য প্রয়োজনীয় Vahn360 মডিউলগুলি বেছে নিন।",
+                                2,
+                                true,
+                                List.of(
+                                        new QuestionRequest("modules", "Vahn360 Modules Required", "Vahn360 মডিউলগুলি আবশ্যক", null, null, null, "CHECKBOX", null, true, true, true, "MANUAL", null, 0, List.of(
+                                                new OptionRequest("inventoryAi", "Inventory & AI Photo Studio", "ইনভেন্টরি এবং AI ফটো স্টুডিও", 0, true),
+                                                new OptionRequest("crmWhatsapp", "Omnichannel CRM & WhatsApp Leads", "ওমনিচ্যানেল CRM এবং WhatsApp লিড", 1, true),
+                                                new OptionRequest("insurance", "Car Insurance & Renewal Automation", "গাড়ির বীমা ও রিনিউয়াল অটোমেশন", 2, true),
+                                                new OptionRequest("finance", "Auto Loan & Finance Tracking", "অটো লোন ও আর্থিক লেনদেন ট্র্যাক করা", 3, true),
+                                                new OptionRequest("challanHistory", "Challan & Service History Check", "চালান এবং পরিষেবার ইতিহাস পরীক্ষা", 4, true),
+                                                new OptionRequest("b2cMarket", "B2C Marketplace Integration", "B2C মার্কেটপ্লেস ইন্টিগ্রেশন", 5, true)
+                                        )),
+                                        new QuestionRequest("dealerNotes", "Additional Requirements / Notes", "অতিরিক্ত আবশ্যকতা / নোট", "Any custom integration or migration notes...", "কোনও কাস্টম ইন্টিগ্রেশন বা মাইগ্রেশন সংক্রান্ত নোট...", null, "TEXTAREA", null, false, true, true, "MANUAL", null, 1, List.of())
+                                )
+                        )
+                )
+        );
+        formService.createAndPublish(vahn360, "admin");
     }
 }
