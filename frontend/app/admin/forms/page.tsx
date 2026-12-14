@@ -106,7 +106,7 @@ export default function FormManagerPage() {
   const { token, role } = useAuth();
 
   const [forms, setForms] = useState<PageDto<FormSummaryDto> | null>(null);
-  const [current, setCurrent] = useState<Partial<FormDto> | null>(null);
+  const [current, setCurrent] = useState<Partial<FormDto> | null>(() => blankForm());
   const [selectedId, setSelectedId] = useState("");
   const [editorLang, setEditorLang] = useState<EditorLang>("EN");
   const [showVersions, setShowVersions] = useState(false);
@@ -123,19 +123,27 @@ export default function FormManagerPage() {
     try {
       const page = await apiClient.forms(0, 30);
       setForms(page);
-      if (!selectedId) {
-        try {
-          const active = await apiClient.activeForm(true);
-          setSelectedId(active.id);
-          setCurrent(active);
-        } catch (e) {
-          if (!(e instanceof ApiRequestError) || e.status !== 404) throw e;
-        }
-      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to load forms.");
     }
-  }, [token, role, selectedId]);
+  }, [token, role]);
+
+  const loadActiveIntoEditor = async () => {
+    setError("");
+    setFieldErrors({});
+    try {
+      const active = await apiClient.activeForm(true);
+      setSelectedId(active.id);
+      setCurrent(active);
+      setNotice(`Loaded active form (v${active.version}) into editor.`);
+    } catch (e) {
+      if (e instanceof ApiRequestError && e.status === 404) {
+        setNotice("No active form is currently published.");
+      } else {
+        setError(e instanceof Error ? e.message : "Unable to load active form.");
+      }
+    }
+  };
 
   useEffect(() => {
     if (!token) {
@@ -443,6 +451,13 @@ export default function FormManagerPage() {
           <Button
             type="button"
             variant="outline"
+            onClick={() => void loadActiveIntoEditor()}
+          >
+            Edit Active Form
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
             onClick={() => setShowVersions((v) => !v)}
           >
             <History size={15} />
@@ -607,7 +622,7 @@ export default function FormManagerPage() {
               <span className="text-xs text-muted-foreground">
                 {selectedId && current.version
                   ? `Editing v${current.version} → publishes v${(forms?.content[0]?.version ?? current.version) + 1}`
-                  : "New Form → publishes v1"}
+                  : `New Form → publishes v${(forms?.content[0]?.version ?? 0) + 1}`}
               </span>
               <Button type="submit" disabled={busy}>
                 <Save size={15} />
