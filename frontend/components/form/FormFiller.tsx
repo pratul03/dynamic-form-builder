@@ -27,7 +27,7 @@ function DynamicQuestionField({
   value: unknown;
   onChange: (v: unknown) => void;
   error?: string;
-  language: "EN" | "HI";
+  language: "EN" | "BN";
 }) {
   const label = localized(question.label, question.labelHi, language);
   const placeholder = localized(question.placeholder, question.placeholderHi, language);

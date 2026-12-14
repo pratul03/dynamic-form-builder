@@ -10,7 +10,7 @@ import { useAuth, useLanguage, localized } from "@/components/app-providers";
 import { apiClient, ApiRequestError } from "@/lib/api";
 import type { QuestionDto, SubmissionDto } from "@/types/form";
 
-function renderAnswer(question: QuestionDto, raw: unknown, language: "EN" | "HI") {
+function renderAnswer(question: QuestionDto, raw: unknown, language: "EN" | "BN") {
   if (raw === null || raw === undefined || raw === "") return "—";
   if (Array.isArray(raw)) {
     if (!raw.length) return "—";

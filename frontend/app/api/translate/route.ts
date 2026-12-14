@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
     const body = (await req.json()) as TranslateRequest;
     const texts = Array.isArray(body?.texts) ? body.texts : [];
     const source = body?.source || "en";
-    const target = body?.target || "hi";
+    const target = body?.target || "bn";
 
     const translations = await Promise.all(
       texts.map((text) => translateOne(typeof text === "string" ? text : "", source, target))

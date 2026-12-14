@@ -62,5 +62,5 @@ export function localized(
   fallback: string | null | undefined,
   language: Language
 ) {
-  return language === "HI" && fallback?.trim() ? fallback : primary || "";
+  return language === "BN" && fallback?.trim() ? fallback : primary || "";
 }

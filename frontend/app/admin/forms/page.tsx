@@ -32,7 +32,7 @@ import type {
   SectionDto,
 } from "@/types/form";
 
-type EditorLang = "EN" | "HI";
+type EditorLang = "EN" | "BN";
 
 const OPTION_FIELD_TYPES: FieldType[] = ["DROPDOWN", "RADIO", "CHECKBOX"];
 
@@ -333,7 +333,7 @@ export default function FormManagerPage() {
     [current]
   );
 
-  const missingHindiOptionsCount = useMemo(() => {
+  const missingBengaliOptionsCount = useMemo(() => {
     if (!current?.sections) return 0;
     let count = 0;
     for (const s of current.sections) {
@@ -348,7 +348,7 @@ export default function FormManagerPage() {
     return count;
   }, [current]);
 
-  const autoTranslateMissingHindi = async () => {
+  const autoTranslateMissingBengali = async () => {
     if (!current) return;
     setTranslating(true);
     setError("");
@@ -389,8 +389,8 @@ export default function FormManagerPage() {
       }
 
       if (jobs.length === 0) {
-        setNotice("All Hindi fields are already filled.");
-        setEditorLang("HI");
+        setNotice("All Bengali fields are already filled.");
+        setEditorLang("BN");
         return;
       }
 
@@ -400,7 +400,7 @@ export default function FormManagerPage() {
         body: JSON.stringify({
           texts: jobs.map((j) => j.sourceText),
           source: "en",
-          target: "hi",
+          target: "bn",
         }),
       });
 
@@ -416,11 +416,11 @@ export default function FormManagerPage() {
       });
 
       setCurrent(draft);
-      setEditorLang("HI");
+      setEditorLang("BN");
       setNotice(
         filled > 0
-          ? `Auto-translated ${filled} field(s) to Hindi. Review and tweak as needed.`
-          : "Could not reach translation service; please enter Hindi labels manually."
+          ? `Auto-translated ${filled} field(s) to Bengali. Review and tweak as needed.`
+          : "Could not reach translation service; please enter Bengali labels manually."
       );
     } catch (e) {
       setError(e instanceof Error ? e.message : "Auto-translation failed.");
@@ -679,17 +679,17 @@ export default function FormManagerPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setEditorLang("HI")}
+                  onClick={() => setEditorLang("BN")}
                   className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition ${
-                    editorLang === "HI"
+                    editorLang === "BN"
                       ? "bg-card text-foreground shadow-xs"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  हिन्दी (HI)
-                  {missingHindiOptionsCount > 0 && (
+                  বাংলা (BN)
+                  {missingBengaliOptionsCount > 0 && (
                     <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] text-amber-700">
-                      {missingHindiOptionsCount} missing
+                      {missingBengaliOptionsCount} missing
                     </span>
                   )}
                 </button>
@@ -700,10 +700,10 @@ export default function FormManagerPage() {
                 size="sm"
                 variant="outline"
                 disabled={translating}
-                onClick={() => void autoTranslateMissingHindi()}
+                onClick={() => void autoTranslateMissingBengali()}
               >
                 <Sparkles size={14} />
-                {translating ? "Translating…" : "Auto-translate to हिन्दी"}
+                {translating ? "Translating…" : "Auto-translate to বাংলা"}
               </Button>
             </div>
 
@@ -735,10 +735,10 @@ export default function FormManagerPage() {
           <section className="surface p-6">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-base font-semibold">
-                Form Details ({editorLang === "EN" ? "English" : "हिन्दी"})
+                Form Details ({editorLang === "EN" ? "English" : "বাংলা"})
               </h2>
               <span className="text-xs text-muted-foreground">
-                {editorLang === "HI"
+                {editorLang === "BN"
                   ? "Optional for form/section/question (falls back to English)"
                   : "Primary language"}
               </span>
@@ -768,20 +768,20 @@ export default function FormManagerPage() {
               ) : (
                 <>
                   <div className="editor-control">
-                    <label>Form Title (हिन्दी)</label>
+                    <label>Form Title (বাংলা)</label>
                     <input
                       value={current.titleHi || ""}
                       onChange={(e) => patchForm("titleHi", e.target.value)}
-                      placeholder={current.title || "Hindi form title"}
+                      placeholder={current.title || "Bengali form title"}
                     />
                     <span className="field-hint">EN: {current.title || "—"}</span>
                   </div>
                   <div className="editor-control">
-                    <label>Form Description (हिन्दी)</label>
+                    <label>Form Description (বাংলা)</label>
                     <input
                       value={current.descriptionHi || ""}
                       onChange={(e) => patchForm("descriptionHi", e.target.value)}
-                      placeholder={current.description || "Hindi form description"}
+                      placeholder={current.description || "Bengali form description"}
                     />
                     <span className="field-hint">EN: {current.description || "—"}</span>
                   </div>
@@ -804,7 +804,7 @@ export default function FormManagerPage() {
                   </span>
                   <div>
                     <div className="text-sm font-semibold">
-                      {editorLang === "HI" && section.titleHi ? section.titleHi : section.title || "Untitled Section"}
+                      {editorLang === "BN" && section.titleHi ? section.titleHi : section.title || "Untitled Section"}
                     </div>
                     <div className="text-xs text-muted-foreground">
                       {section.questions.length} question{section.questions.length === 1 ? "" : "s"}
@@ -879,7 +879,7 @@ export default function FormManagerPage() {
                   ) : (
                     <>
                       <div className="editor-control">
-                        <label>Section Title (हिन्दी)</label>
+                        <label>Section Title (বাংলা)</label>
                         <input
                           value={section.titleHi || ""}
                           onChange={(e) => patchSection(si, "titleHi", e.target.value)}
@@ -888,7 +888,7 @@ export default function FormManagerPage() {
                         <span className="field-hint">EN: {section.title}</span>
                       </div>
                       <div className="editor-control">
-                        <label>Section Description (हिन्दी)</label>
+                        <label>Section Description (বাংলা)</label>
                         <input
                           value={section.descriptionHi || ""}
                           onChange={(e) => patchSection(si, "descriptionHi", e.target.value)}
@@ -983,7 +983,7 @@ export default function FormManagerPage() {
                             </div>
                           ) : (
                             <div className="editor-control">
-                              <label>Question Label (हिन्दी)</label>
+                              <label>Question Label (বাংলা)</label>
                               <input
                                 value={question.labelHi || ""}
                                 onChange={(e) => patchQuestion(si, qi, "labelHi", e.target.value)}
@@ -1047,7 +1047,7 @@ export default function FormManagerPage() {
                             </div>
                           ) : (
                             <div className="editor-control">
-                              <label>Placeholder (हिन्दी)</label>
+                              <label>Placeholder (বাংলা)</label>
                               <input
                                 value={question.placeholderHi || ""}
                                 onChange={(e) =>
@@ -1166,7 +1166,7 @@ export default function FormManagerPage() {
                           <div className="mt-4 rounded-lg border bg-card p-3.5">
                             <div className="mb-2.5 flex items-center justify-between">
                               <span className="text-xs font-semibold">
-                                Options ({editorLang === "EN" ? "English Labels" : "हिन्दी Labels"})
+                                Options ({editorLang === "EN" ? "English Labels" : "বাংলা Labels"})
                               </span>
                               <Button
                                 type="button"
@@ -1215,7 +1215,7 @@ export default function FormManagerPage() {
                                       onChange={(e) =>
                                         patchOption(si, qi, oi, "labelHi", e.target.value)
                                       }
-                                      placeholder={`Hindi for "${opt.labelEn}"`}
+                                      placeholder={`Bengali for "${opt.labelEn}"`}
                                       className={`rounded-md border bg-background px-2.5 py-1.5 text-xs ${
                                         !opt.labelHi?.trim() ? "border-amber-500" : ""
                                       }`}

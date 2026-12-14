@@ -4,7 +4,7 @@ import { create } from "zustand";
 import { apiClient } from "@/lib/api";
 
 export type Role = "ADMIN" | "USER";
-export type Language = "EN" | "HI";
+export type Language = "EN" | "BN";
 
 interface AppState {
   username: string | null;
@@ -38,7 +38,7 @@ export const useAppStore = create<AppState>((set) => ({
   hydrateSession: async () => {
     try {
       const savedLang = typeof window !== "undefined" ? localStorage.getItem("form-builder-language") : null;
-      if (savedLang === "HI" || savedLang === "EN") {
+      if (savedLang === "BN" || savedLang === "EN") {
         set({ language: savedLang });
       }
       // Clean up legacy localStorage auth if present
@@ -57,7 +57,7 @@ export const useAppStore = create<AppState>((set) => ({
 
   toggleLanguage: () =>
     set((state) => {
-      const next: Language = state.language === "EN" ? "HI" : "EN";
+      const next: Language = state.language === "EN" ? "BN" : "EN";
       try {
         localStorage.setItem("form-builder-language", next);
       } catch {}
