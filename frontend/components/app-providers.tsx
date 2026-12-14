@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { configureBoneyard } from "boneyard-js/react";
+import { ToastProvider } from "@/components/ui/ToastProvider";
 import { useAppStore, type Language, type Role } from "@/store/useAppStore";
 
 configureBoneyard({
@@ -31,7 +32,11 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     void hydrateSession();
   }, [hydrateSession]);
 
-  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={queryClient}>
+      <ToastProvider>{children}</ToastProvider>
+    </QueryClientProvider>
+  );
 }
 
 export function useAuth() {

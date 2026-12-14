@@ -10,6 +10,7 @@ import { FormSelect } from "@/components/form/FormSelect";
 import { FormChoiceGroup } from "@/components/form/FormChoiceGroup";
 import { FormDatePicker } from "@/components/form/FormDatePicker";
 import { ActiveFormSkeleton } from "@/components/form/LoadingSkeletons";
+import { useToast } from "@/components/ui/ToastProvider";
 import { useLanguage, localized } from "@/components/app-providers";
 import { apiClient, ApiRequestError } from "@/lib/api";
 import { evaluateFormula } from "@/lib/formula";
@@ -142,6 +143,7 @@ function DynamicQuestionField({
 export function FormFiller({ formId }: { formId?: string }) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const toast = useToast();
   const { language } = useLanguage();
 
   const [values, setValues] = useState<Record<string, unknown>>({});
@@ -173,6 +175,10 @@ export function FormFiller({ formId }: { formId?: string }) {
     mutationFn: (answers: Array<{ accessKey: string; value: string | number | string[] | null }>) =>
       formId ? apiClient.submitToForm(formId, answers) : apiClient.submit(answers),
     onSuccess: (result) => {
+      toast.success(
+        "Submission confirmed!",
+        `Saved against ${result.form.title} (v${result.formVersion}).`
+      );
       void queryClient.invalidateQueries({ queryKey: ["submissions"] });
       router.push(`/submissions/${encodeURIComponent(result.id)}`);
     },
@@ -180,8 +186,10 @@ export function FormFiller({ formId }: { formId?: string }) {
       if (e instanceof ApiRequestError) {
         setErrors(e.fieldErrors);
         setMessage(e.message);
+        toast.error("Submission failed", e.message);
       } else {
         setMessage("Submission failed.");
+        toast.error("Submission failed", "Please check your inputs and try again.");
       }
     },
   });
