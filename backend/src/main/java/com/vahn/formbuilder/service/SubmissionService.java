@@ -62,6 +62,9 @@ public class SubmissionService {
         Form targetForm = formRepository.findFirstByFormGroupIdAndDeletedAtIsNullOrderByActiveDescVersionDesc(formId)
                 .or(() -> formRepository.findByIdAndDeletedAtIsNull(formId))
                 .orElseThrow(() -> new ResourceNotFoundException("Form not found: " + formId));
+        if (!targetForm.isActive()) {
+            throw new ValidationException("Cannot submit answers to an inactive form. Please submit against the active form.");
+        }
         return submitAgainstForm(targetForm, request, username);
     }
 

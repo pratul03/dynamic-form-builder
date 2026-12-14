@@ -37,8 +37,8 @@ cd backend
 ### 3. Run the Frontend (Next.js)
 ```bash
 cd frontend
-npm install
-npm run dev
+pnpm install
+pnpm dev
 ```
 - Frontend URL: `http://localhost:3000`
 
@@ -54,6 +54,6 @@ cd backend
 ## Key Assumptions & Design Decisions
 1. **Single Active Form Enforcement:** Enforced at the PostgreSQL level with a partial unique index `uq_single_active_form` (`WHERE is_active = TRUE AND deleted_at IS NULL`) and transactional deactivation of the prior version.
 2. **Historical Integrity:** Updating a form publishes a new immutable version (`version + 1`). Existing `submissions` remain linked to the exact `form_id` version active when submitted, and `GET /api/submissions/{id}` always returns the full historical structure (even for later-deactivated items).
-3. **Bilingual Support:** `DROPDOWN`, `RADIO`, and `CHECKBOX` options require both `labelEn` and `labelHi`. Form, section, and question Hindi fields fall back to English if omitted.
+3. **Bilingual Support:** `DROPDOWN`, `RADIO`, and `CHECKBOX` options support bilingual labels (`labelEn` and `labelHi`). `labelEn` is required; `labelHi` (Bengali / secondary language) is optional and automatically falls back to `labelEn` when omitted. Form, section, and question secondary-language fields also fall back to English if blank.
 4. **No File/Image Uploads:** `IMAGE` and `FILE` field types are explicitly rejected by backend validation.
 5. **Safe Auto-Calculation:** `AUTO` formulas use `exp4j` on the backend and a safe recursive-descent arithmetic parser on the frontend (no `eval()`), with cycle detection on save and authoritative server-side recomputation on submission.

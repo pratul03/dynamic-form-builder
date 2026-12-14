@@ -190,6 +190,14 @@ class DynamicFormBuilderIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("Employee Feedback v2"));
 
+        // Submitting directly to inactive v1 formId must be rejected
+        mockMvc.perform(post("/api/submissions/" + v1Id)
+                        .header("Authorization", "Bearer " + userToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(goodSub)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Cannot submit answers to an inactive form. Please submit against the active form."));
+
         // 5. Historical submission still returns v1 structure and answers intact
         mockMvc.perform(get("/api/submissions/" + savedSub.id())
                         .header("Authorization", "Bearer " + userToken))
