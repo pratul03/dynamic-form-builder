@@ -6,6 +6,15 @@ A full-stack **Dynamic Form Builder** built with **Java 21 (Spring Boot 3.4 + Ma
 
 ---
 
+## Live Deployment
+- **Frontend App (Vercel):** https://frontend-yd41.vercel.app
+- **Backend API Base URL:** https://forms.54-206-239-42.sslip.io/api
+- **Backend API Docs (Swagger UI):** https://forms.54-206-239-42.sslip.io/swagger-ui.html
+- **OpenAPI 3 Spec (JSON):** https://forms.54-206-239-42.sslip.io/v3/api-docs
+- **Health Check:** https://forms.54-206-239-42.sslip.io/actuator/health
+
+---
+
 ## Tech Stack
 - **Backend:** Java 21, Spring Boot 3.4.1, Maven (`./mvnw`), Spring Data JPA, Flyway, Spring Security (JWT), `exp4j`, SpringDoc OpenAPI (Swagger)
 - **Database:** PostgreSQL 16+
